@@ -79,4 +79,26 @@ class AuditFixesTest extends PaymentIntegrationTestBase {
         assertEquals(401, refresh("/api/auth/refresh", first).getResponse().getStatus());
         assertEquals(200, refresh("/api/auth/refresh", second).getResponse().getStatus());
     }
+
+    private Map<String, Object> admission(long bed, boolean advance) {
+        var body = new java.util.HashMap<String, Object>(Map.of("residentId", t.residentId(), "bedId", bed,
+                "admissionDate", java.time.LocalDate.now().toString(), "sendWhatsApp", false));
+        if (advance) {
+            body.put("advancePayment", Map.of("amount", 500, "method", "CASH"));
+        }
+        return body;
+    }
+
+    @Test
+    @DisplayName("B2: recording an advance at admission needs permission to collect payments")
+    void advanceNeedsCollectPermission() throws Exception {
+        long bed = bed(room(t.hostelId(), floor(building(t.hostelId())), "801"), "A");
+        AuthUser clerk = makeUser(t, "MANAGER", Set.of(Permissions.RESIDENT_VIEW, Permissions.RESIDENT_MANAGE), t.hostelId());
+        var request = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/admissions");
+
+        assertEquals(403, send(request, clerk, admission(bed, true)).getResponse().getStatus());
+        assertEquals(0, paymentCount(t.residentId()));
+        assertEquals(201, send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/admissions"),
+                clerk, admission(bed, false)).getResponse().getStatus(), "admitting without an advance is still allowed");
+    }
 }

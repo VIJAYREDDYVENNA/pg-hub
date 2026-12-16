@@ -25,6 +25,7 @@ import com.hostelmanagement.room.Room;
 import com.hostelmanagement.room.RoomRepository;
 import com.hostelmanagement.security.AuthUser;
 import com.hostelmanagement.security.CurrentUser;
+import com.hostelmanagement.security.Permissions;
 import com.hostelmanagement.security.HostelAccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -72,6 +73,11 @@ public class AdmissionService {
         }
         if (req.expectedCheckoutDate() != null && !req.expectedCheckoutDate().isAfter(req.admissionDate())) {
             throw ApiException.badRequest("Expected checkout date must be after the admission date");
+        }
+        boolean takesAdvance = req.advancePayment() != null && Money.isPositive(req.advancePayment().amount());
+        if (takesAdvance && !user.has(Permissions.PAYMENT_COLLECT)) {
+            throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "FORBIDDEN",
+                    "You do not have permission to record payments. Admit without the advance.");
         }
         Bed bed = lockAvailableBed(req.bedId(), req.bookingId());
         Room room = roomRepository.findById(bed.getRoomId()).orElseThrow();
@@ -128,7 +134,7 @@ public class AdmissionService {
         invoiceService.createDepositInvoice(a, user.ownerId(), user.userId());
         invoiceService.generateRentInvoices(a, user.ownerId(), today, user.userId());
 
-        if (req.advancePayment() != null && Money.isPositive(req.advancePayment().amount())) {
+        if (takesAdvance) {
             paymentService.record(new PaymentCommand(user.ownerId(), user.userId(), resident.getId(), a.getHostelId(),
                     a.getId(), Money.of(req.advancePayment().amount()), today, req.advancePayment().method(),
                     req.advancePayment().transactionReference(), "Advance collected at admission", null, false, null));
