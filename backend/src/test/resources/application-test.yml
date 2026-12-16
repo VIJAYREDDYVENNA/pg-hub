@@ -15,6 +15,16 @@ app:
     enabled: false
   scheduling:
     enabled: false
+  # Never the real account, whatever backend/.env says
+  whatsapp:
+    mode: MOCK
+    access-token: ""
+    phone-number-id: ""
+    app-secret: ""
+    webhook-verify-token: ""
+    async: false
+  mail:
+    mode: LOG
   super-admin:
     email: ""
     password: ""

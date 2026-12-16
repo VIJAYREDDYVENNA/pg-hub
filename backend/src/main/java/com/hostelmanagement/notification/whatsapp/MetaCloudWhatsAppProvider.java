@@ -3,10 +3,12 @@ package com.hostelmanagement.notification.whatsapp;
 import com.hostelmanagement.config.AppProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +32,11 @@ public class MetaCloudWhatsAppProvider implements WhatsAppProvider {
 
     public MetaCloudWhatsAppProvider(AppProperties.WhatsApp cfg) {
         this.cfg = cfg;
-        this.client = RestClient.builder().baseUrl("https://graph.facebook.com").build();
+        // A slow or unreachable Meta must not hang a request or a database transaction
+        var http = new SimpleClientHttpRequestFactory();
+        http.setConnectTimeout(Duration.ofSeconds(5));
+        http.setReadTimeout(Duration.ofSeconds(10));
+        this.client = RestClient.builder().requestFactory(http).baseUrl("https://graph.facebook.com").build();
     }
 
     @Override

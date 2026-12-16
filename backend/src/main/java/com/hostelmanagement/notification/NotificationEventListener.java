@@ -7,9 +7,13 @@ import com.hostelmanagement.common.events.DomainEvents.PaymentRecorded;
 import com.hostelmanagement.common.events.DomainEvents.ResidentCheckedOut;
 import com.hostelmanagement.notification.whatsapp.WhatsAppService;
 import com.hostelmanagement.notification.whatsapp.WhatsAppService.SendCommand;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -20,16 +24,33 @@ import java.util.Map;
 /**
  * Turns committed business events into in-app notifications and (when requested) WhatsApp messages.
  * Runs after the business transaction commits, so a failure here can never roll back an admission or payment.
+ * WhatsApp messages are sent on their own thread and transaction, so they neither delay the request nor undo the
+ * in-app notification when they fail.
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class NotificationEventListener {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
     private final NotificationService notifications;
     private final WhatsAppService whatsApp;
+    private final TaskExecutor whatsAppExecutor;
+    private final TransactionTemplate whatsAppTransaction;
+
+    public NotificationEventListener(NotificationService notifications, WhatsAppService whatsApp,
+                                     @Qualifier("whatsAppExecutor") TaskExecutor whatsAppExecutor,
+                                     PlatformTransactionManager transactionManager) {
+        this.notifications = notifications;
+        this.whatsApp = whatsApp;
+        this.whatsAppExecutor = whatsAppExecutor;
+        this.whatsAppTransaction = new TransactionTemplate(transactionManager);
+        this.whatsAppTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
+
+    private void sendWhatsApp(SendCommand command) {
+        whatsAppExecutor.execute(() -> safely(() -> whatsAppTransaction.executeWithoutResult(s -> whatsApp.send(command))));
+    }
 
     @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -39,7 +60,7 @@ public class NotificationEventListener {
                     e.residentName() + " admitted to Room " + e.roomNumber() + " / Bed " + e.bedLabel(),
                     "/residents/" + e.residentId(), "admission-" + e.admissionId());
             if (e.sendWhatsApp()) {
-                whatsApp.send(new SendCommand(e.ownerId(), e.hostelId(), e.residentId(), null,
+                sendWhatsApp(new SendCommand(e.ownerId(), e.hostelId(), e.residentId(), null,
                         "ADMISSION_CONFIRMATION", Map.of("roomNumber", e.roomNumber(), "bedLabel", e.bedLabel(),
                         "admissionDate", DATE.format(e.admissionDate()), "amount", e.monthlyRent().toPlainString()),
                         null, "ADMISSION", e.admissionId(), e.userId()));
@@ -63,7 +84,7 @@ public class NotificationEventListener {
                     "Rs. " + e.amount().toPlainString() + " from " + e.residentName() + " (" + e.receiptNumber() + ")",
                     "/payments/" + e.paymentId(), "payment-" + e.paymentId());
             if (e.sendWhatsApp()) {
-                whatsApp.send(new SendCommand(e.ownerId(), e.hostelId(), e.residentId(), null, "PAYMENT_CONFIRMATION",
+                sendWhatsApp(new SendCommand(e.ownerId(), e.hostelId(), e.residentId(), null, "PAYMENT_CONFIRMATION",
                         Map.of("amount", e.amount().toPlainString(), "paymentDate", DATE.format(e.paymentDate()),
                                 "method", e.method().replace('_', ' '), "receiptNumber", e.receiptNumber()),
                         null, "PAYMENT", e.paymentId(), e.userId()));
