@@ -87,6 +87,7 @@ export function createApi(api) {
     update: (id, body) => put(`/residents/${id}`, body),
     consent: (id, whatsappOptIn) => put(`/residents/${id}/whatsapp-consent`, { whatsappOptIn }),
     deactivate: (id) => post(`/residents/${id}/deactivate`),
+    remove: (id) => del(`/residents/${id}`),
     uploadPhoto: (id, file) => upload(`/residents/${id}/photo`, file),
     uploadDocument: (id, file, category) => upload(`/residents/${id}/documents`, file, { category }),
     portalAccess: (id) => get(`/residents/${id}/portal-access`),

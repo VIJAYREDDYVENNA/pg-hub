@@ -83,4 +83,8 @@ public class Resident extends BaseEntity {
 
     @Column(length = 1000)
     private String notes;
+
+    /** Set when a vacated resident is deleted: hidden from lists and search, kept for the accounts. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 }

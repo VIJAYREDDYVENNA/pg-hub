@@ -133,6 +133,17 @@ public class ResidentPortalAccessService {
         });
     }
 
+    /** A deleted resident can no longer sign in. */
+    public void onResidentDeleted(Resident resident) {
+        logins.findById(resident.getId()).ifPresent(login -> {
+            login.setAccessEnabled(false);
+            login.setDisabledBy(CurrentUser.get().userId());
+            login.setDisabledAt(clock.now());
+            save(login, resident);
+            authService.revokeAllSessions(resident.getId());
+        });
+    }
+
     private void save(ResidentLogin login, Resident resident) {
         try {
             logins.save(login);

@@ -67,7 +67,7 @@ public class ResidentService {
     @Transactional(readOnly = true)
     public PageResponse<ResidentSummary> list(Long hostelId, String status, String q, int page, int size, String sort) {
         List<Long> scope = hostelAccess.scope(hostelId);
-        StringBuilder where = new StringBuilder(" WHERE res.hostel_id IN (:ids)");
+        StringBuilder where = new StringBuilder(" WHERE res.hostel_id IN (:ids) AND res.deleted_at IS NULL");
         MapSqlParameterSource p = new MapSqlParameterSource("ids", scope);
         if (status != null && !status.isBlank() && !"ALL".equals(status)) {
             if ("VACATING_SOON".equals(status)) {
@@ -145,6 +145,9 @@ public class ResidentService {
     @Transactional(readOnly = true)
     public ResidentProfile profile(Long id) {
         Resident r = getEntity(id);
+        if (r.getDeletedAt() != null) {
+            throw ApiException.notFound("Resident");
+        }
         List<AdmissionDto> history = admissionQueries.forResident(id);
         AdmissionDto current = history.stream().filter(a -> "ACTIVE".equals(a.status())).findFirst().orElse(null);
         BigDecimal[] bal = occupancyQueries.balancesByResident(List.of(id), clock.today())
@@ -214,6 +217,26 @@ public class ResidentService {
         }
         r.setStatus("INACTIVE");
         auditService.log("RESIDENT_DEACTIVATED", "RESIDENT", id, r.getFullName());
+    }
+
+    /** Only after vacating, and once no money is owed either way. */
+    @Transactional
+    public void delete(Long id) {
+        Resident r = getEntity(id);
+        if (!"CHECKED_OUT".equals(r.getStatus())) {
+            throw ApiException.conflict("Only a resident who has vacated can be deleted");
+        }
+        BigDecimal due = occupancyQueries.balancesByResident(List.of(id), clock.today())
+                .getOrDefault(id, new BigDecimal[]{Money.ZERO, Money.ZERO})[0];
+        if (due.signum() > 0) {
+            throw ApiException.conflict("Collect or waive the pending bills before deleting this resident");
+        }
+        if (paymentQueries.depositHeld(id).signum() > 0 || paymentQueries.residentCredit(id).signum() > 0) {
+            throw ApiException.conflict("Return the deposit and advance money before deleting this resident");
+        }
+        r.setDeletedAt(clock.now());
+        portalAccess.onResidentDeleted(r);
+        auditService.log("RESIDENT_DELETED", "RESIDENT", id, r.getFullName());
     }
 
     @Transactional

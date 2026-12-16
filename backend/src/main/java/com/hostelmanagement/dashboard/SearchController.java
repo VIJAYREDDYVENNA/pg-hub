@@ -57,7 +57,7 @@ public class SearchController {
             hits.addAll(jdbc.query("""
                     SELECT res.id, res.full_name, res.mobile, res.status, h.name hostel FROM residents res
                     JOIN hostels h ON h.id = res.hostel_id
-                    WHERE res.hostel_id IN (:ids) AND (res.full_name LIKE :q OR res.mobile LIKE :q) LIMIT 8""", p,
+                    WHERE res.hostel_id IN (:ids) AND res.deleted_at IS NULL AND (res.full_name LIKE :q OR res.mobile LIKE :q) LIMIT 8""", p,
                     (rs, n) -> new Hit("RESIDENT", rs.getLong("id"), rs.getString("full_name"),
                             rs.getString("mobile") + " - " + rs.getString("hostel") + " - " + rs.getString("status"),
                             "/residents/" + rs.getLong("id"))));

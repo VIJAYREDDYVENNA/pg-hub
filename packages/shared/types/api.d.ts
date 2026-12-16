@@ -79,7 +79,8 @@ export interface paths {
         get: operations["get_1"];
         put: operations["update_3"];
         post?: never;
-        delete?: never;
+        /** Delete a resident who has vacated */
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -231,7 +232,7 @@ export interface paths {
         get: operations["get_5"];
         put: operations["update_7"];
         post?: never;
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -247,7 +248,7 @@ export interface paths {
         get?: never;
         put: operations["update_8"];
         post?: never;
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -343,7 +344,7 @@ export interface paths {
         get: operations["get_7"];
         put: operations["update_12"];
         post?: never;
-        delete: operations["delete_3"];
+        delete: operations["delete_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -359,7 +360,7 @@ export interface paths {
         get?: never;
         put: operations["update_13"];
         post?: never;
-        delete: operations["delete_4"];
+        delete: operations["delete_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -503,7 +504,7 @@ export interface paths {
         get: operations["get_9"];
         put: operations["update_15"];
         post?: never;
-        delete: operations["delete_5"];
+        delete: operations["delete_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5522,6 +5523,26 @@ export interface operations {
             };
         };
     };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     consent: {
         parameters: {
             query?: never;
@@ -5938,7 +5959,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -5984,7 +6005,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6204,7 +6225,7 @@ export interface operations {
             };
         };
     };
-    delete_3: {
+    delete_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -6250,7 +6271,7 @@ export interface operations {
             };
         };
     };
-    delete_4: {
+    delete_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -6632,7 +6653,7 @@ export interface operations {
             };
         };
     };
-    delete_5: {
+    delete_6: {
         parameters: {
             query?: never;
             header?: never;

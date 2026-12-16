@@ -3,6 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
 import HostelFilter from '../../components/common/HostelFilter';
 import DataTable, { RowAction, RowActions } from '../../components/common/DataTable';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { errorMessage } from '../../services/apiClient';
+import { useToast } from '../../context/ToastContext';
 import Pagination from '../../components/common/Pagination';
 import StatusBadge from '../../components/common/StatusBadge';
 import { ErrorState, EmptyState, LoadingState } from '../../components/common/States';
@@ -43,6 +46,8 @@ export default function ResidentsPage() {
   const page = Number(params.get('page') || 0);
   const size = Number(params.get('size') || 10);
   const [q, setQ] = useState(params.get('q') || '');
+  const [deleting, setDeleting] = useState(null);
+  const { notify } = useToast();
   const debouncedQ = useDebounce(q.trim(), 350);
 
   useEffect(() => { document.title = 'Residents · HostelHub'; }, []);
@@ -64,6 +69,17 @@ export default function ResidentsPage() {
     () => residentApi.list({ hostelId: selectedHostelId, status, q: debouncedQ || undefined, sort, page, size }),
     [selectedHostelId, status, debouncedQ, sort, page, size],
   );
+
+  const remove = async () => {
+    try {
+      await residentApi.remove(deleting.id);
+      notify(`${deleting.fullName} deleted`);
+      reload();
+    } catch (e) {
+      notify(errorMessage(e, 'Could not delete the resident.'), 'danger');
+    }
+    setDeleting(null);
+  };
 
   const columns = [
     { key: 'name', label: 'Resident', required: true, width: '24%', sortValue: (r) => r.fullName, render: (r) => (
@@ -104,6 +120,7 @@ export default function ResidentsPage() {
         <RowAction variant="view" label="View profile" onClick={() => navigate(`/residents/${r.id}`)} />
         {can('RESIDENT_MANAGE') && <RowAction variant="edit" label="Edit resident" onClick={() => navigate(`/residents/${r.id}/edit`)} />}
         {can('PAYMENT_COLLECT') && Number(r.outstandingAmount) > 0 && <RowAction variant="pay" label="Collect payment" onClick={() => navigate(`/payments/collect?residentId=${r.id}`)} />}
+        {can('RESIDENT_MANAGE') && r.status === 'CHECKED_OUT' && <RowAction variant="delete" label="Delete resident" onClick={() => setDeleting(r)} />}
         <RowAction variant="call" label={`Call ${r.mobile}`} href={telLink(r.mobile)} />
         <RowAction variant="whatsapp" label="Open WhatsApp chat" href={whatsappLink(r.mobile, `Hi ${r.fullName}, `)} />
       </RowActions>
@@ -150,6 +167,9 @@ export default function ResidentsPage() {
               noun="residents" onChange={(p) => update({ page: p || null })} onSizeChange={(s) => update({ size: s === 10 ? null : s })} />} />
         </div>
       )}
+      <ConfirmDialog show={!!deleting} title="Delete resident" confirmLabel="Delete" variant="danger"
+        message={deleting && `Delete ${deleting.fullName}? They leave the resident list and lose app access. Their bills and receipts are kept.`}
+        onConfirm={remove} onClose={() => setDeleting(null)} />
     </>
   );
 }

@@ -51,6 +51,12 @@ export default function ResidentProfile() {
                   <Button title="Collect payment" icon="cash-outline" onPress={() => router.push(`/staff/collect?residentId=${r.id}`)} />
                 )}
 
+                {r.status === 'CHECKED_OUT' && can('RESIDENT_MANAGE') && (
+                  <Button variant="outline" title="Delete resident" icon="trash-outline"
+                    onPress={() => confirm('Delete this resident?', 'They leave the resident list and lose app access. Their bills and receipts are kept.',
+                      'Delete', () => api.residentApi.remove(Number(id)).then(() => router.back()).catch(failed), true)} />
+                )}
+
                 <Card>
                   <Heading>Stay</Heading>
                   {stay ? (
