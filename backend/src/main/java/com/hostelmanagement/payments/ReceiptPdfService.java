@@ -20,7 +20,10 @@ import java.time.format.DateTimeFormatter;
 
 /** Renders a printable A5 payment receipt. */
 @Service
+@lombok.RequiredArgsConstructor
 public class ReceiptPdfService {
+
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM yyyy");
     private static final Color ORANGE = new Color(0xFF, 0x5A, 0x0A);
@@ -78,7 +81,11 @@ public class ReceiptPdfService {
                 t.addCell(cell(a.invoiceNumber(), normal));
                 String period = a.periodStart() == null ? a.invoiceType()
                         : DATE.format(a.periodStart()) + " - " + DATE.format(a.periodEnd());
-                t.addCell(cell(period, normal));
+                // Extra charges are named, so the receipt says what the money was for
+                var extras = jdbc.queryForList(
+                        "SELECT description FROM invoice_items WHERE invoice_id = ? AND extra_charge_id IS NOT NULL",
+                        String.class, a.invoiceId());
+                t.addCell(cell(extras.isEmpty() ? period : period + " (" + String.join(", ", extras) + ")", normal));
                 PdfPCell amt = cell(a.amount().toPlainString(), normal);
                 amt.setHorizontalAlignment(Element.ALIGN_RIGHT);
                 t.addCell(amt);

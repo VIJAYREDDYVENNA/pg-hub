@@ -77,6 +77,9 @@ export default function ResidentPaymentsPage() {
                       </span>
                       <div className="hh-res-row-main">
                         <strong>{i.invoiceNumber}</strong>
+                        {(i.items || []).filter((l) => l.itemType !== 'RENT').map((l, n) => (
+                          <span key={n} className="d-block">{l.description}: {money(l.amount)}</span>
+                        ))}
                         <span>Due {date(i.dueDate)} · <StatusBadge value={i.status} />
                           {proofs.data?.find((p) => p.invoiceId === i.id)?.status === 'PENDING' && ' · screenshot sent'}
                         </span>

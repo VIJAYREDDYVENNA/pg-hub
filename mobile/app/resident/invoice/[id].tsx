@@ -34,6 +34,9 @@ export default function Invoice() {
               {!!invoice.periodStart && (
                 <Detail label="Period" value={`${date(invoice.periodStart)} to ${date(invoice.periodEnd)}`} />
               )}
+              {(invoice.items || []).map((l: any, n: number) => (
+                <Detail key={n} label={l.description} value={money(l.amount)} />
+              ))}
               <Detail label="Due date" value={date(invoice.dueDate)} />
               <Detail label="Total" value={money(invoice.totalAmount)} />
               <Detail label="Paid" value={money(invoice.amountPaid)} />

@@ -4,6 +4,7 @@ import api from './apiClient';
 export const {
   authApi,
   dashboardApi,
+  extraChargeApi,
   hostelApi,
   buildingApi,
   floorApi,

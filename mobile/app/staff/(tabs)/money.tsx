@@ -25,6 +25,8 @@ export default function Money() {
           )}
           <Button variant="outline" icon="image-outline" title="Screenshots to verify"
             onPress={() => router.push('/staff/verify')} />
+          <Button variant="outline" icon="add-circle-outline" title="Extra charges"
+            onPress={() => router.push('/staff/extra-charges')} />
           <Choice value={view} onChange={setView}
             options={[{ value: 'invoices', label: 'Bills' }, { value: 'payments', label: 'Payments' }]} />
         </View>

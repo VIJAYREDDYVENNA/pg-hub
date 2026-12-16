@@ -20,6 +20,7 @@ import Pagination from '../../components/common/Pagination';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { AsyncContent, EmptyState, ErrorState, LoadingState } from '../../components/common/States';
+import ExtraChargesTab from '../../components/payments/ExtraChargesTab';
 import { ChargeModal, DepositAdjustModal, RefundModal } from '../../components/payments/FinanceModals';
 import {
   CHART_COLORS, INVOICE_FILTERS, INVOICE_TYPES, METHOD_ICONS, compactMoney, isOpenInvoice, methodLabel, moneyTooltip,
@@ -35,6 +36,7 @@ const TABS = [
   { key: 'overview', label: 'Overview', icon: 'bi-speedometer2' },
   { key: 'invoices', label: 'Invoices', icon: 'bi-receipt' },
   { key: 'payments', label: 'Payments', icon: 'bi-cash-coin' },
+  { key: 'extra', label: 'Extra charges', icon: 'bi-plus-square' },
   { key: 'refunds', label: 'Refunds & deposits', icon: 'bi-arrow-counterclockwise' },
   { key: 'verify', label: 'Screenshots to verify', icon: 'bi-image' },
 ];
@@ -462,6 +464,7 @@ export default function PaymentsPage() {
         {tab === 'overview' && <OverviewTab hostelId={selectedHostelId} refreshKey={refreshKey} />}
         {tab === 'invoices' && <InvoicesTab hostelId={selectedHostelId} refreshKey={refreshKey} initialStatus={initialStatus} />}
         {tab === 'payments' && <PaymentsTab hostelId={selectedHostelId} refreshKey={refreshKey} />}
+        {tab === 'extra' && <ExtraChargesTab hostelId={selectedHostelId} refreshKey={refreshKey} onChanged={() => setRefreshKey((k) => k + 1)} />}
         {tab === 'verify' && <VerifyProofs onChanged={() => setRefreshKey((k) => k + 1)} />}
         {tab === 'refunds' && <RefundsTab hostelId={selectedHostelId} refreshKey={refreshKey} onChanged={() => setRefreshKey((k) => k + 1)} />}
       </div>

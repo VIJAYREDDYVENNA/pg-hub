@@ -95,6 +95,13 @@ public class Invoice extends BaseEntity {
         return OPEN_STATUSES.contains(status);
     }
 
+    public void addExtraCharge(Long chargeId, LocalDate month, String title, BigDecimal amount) {
+        addItem("CHARGE", title, amount);
+        InvoiceItem item = items.get(items.size() - 1);
+        item.setExtraChargeId(chargeId);
+        item.setChargeMonth(month);
+    }
+
     public void addItem(String type, String description, BigDecimal amount) {
         InvoiceItem item = new InvoiceItem();
         item.setInvoice(this);

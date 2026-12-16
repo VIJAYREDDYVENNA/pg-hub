@@ -1,5 +1,7 @@
 package com.hostelmanagement.resident.portal;
 
+import java.util.HashMap;
+import java.util.ArrayList;
 import com.hostelmanagement.common.ApiException;
 import com.hostelmanagement.common.audit.AuditService;
 import com.hostelmanagement.common.files.FileAttachment;
@@ -78,7 +80,10 @@ public class ResidentPortalService {
 
     public record InvoiceDto(Long id, String invoiceNumber, String invoiceType, LocalDate periodStart,
                              LocalDate periodEnd, LocalDate issueDate, LocalDate dueDate, BigDecimal totalAmount,
-                             BigDecimal amountPaid, BigDecimal balance, String status) {
+                             BigDecimal amountPaid, BigDecimal balance, String status, List<LineDto> items) {
+    }
+
+    public record LineDto(String itemType, String description, BigDecimal amount) {
     }
 
     public record PaymentDto(Long id, String receiptNumber, BigDecimal amount, LocalDate paymentDate,
@@ -288,6 +293,15 @@ public class ResidentPortalService {
 
     @Transactional(readOnly = true)
     public List<InvoiceDto> invoices() {
+        Map<Long, List<LineDto>> lines = new HashMap<>();
+        jdbc.query("""
+                SELECT it.invoice_id, it.item_type, it.description, it.amount
+                  FROM invoice_items it JOIN invoices i ON i.id = it.invoice_id
+                 WHERE i.resident_id = :residentId ORDER BY it.id
+                """, new MapSqlParameterSource("residentId", CurrentResident.get().residentId()), rs -> {
+            lines.computeIfAbsent(rs.getLong("invoice_id"), k -> new ArrayList<>()).add(new LineDto(
+                    rs.getString("item_type"), rs.getString("description"), rs.getBigDecimal("amount")));
+        });
         return jdbc.query("""
                 SELECT i.id, i.invoice_number, i.invoice_type, i.period_start, i.period_end, i.issue_date,
                        i.due_date, i.total_amount, i.amount_paid, i.status
@@ -303,7 +317,8 @@ public class ResidentPortalService {
                             rs.getObject("period_end", LocalDate.class),
                             rs.getObject("issue_date", LocalDate.class),
                             rs.getObject("due_date", LocalDate.class), total, paid,
-                            total.subtract(paid), rs.getString("status"));
+                            total.subtract(paid), rs.getString("status"),
+                            lines.getOrDefault(rs.getLong("id"), List.of()));
                 });
     }
 

@@ -1596,7 +1596,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/expenses": {
+    "/api/extra-charges": {
         parameters: {
             query?: never;
             header?: never;
@@ -1605,7 +1605,24 @@ export interface paths {
         };
         get: operations["list_9"];
         put?: never;
+        /** Add an amount to every tenant of the chosen hostels, once or monthly */
         post: operations["create_8"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_10"];
+        put?: never;
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1619,9 +1636,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
-        post: operations["create_9"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1653,9 +1670,9 @@ export interface paths {
             cookie?: never;
         };
         /** The checklist, optionally as it applies to one hostel */
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
-        post: operations["create_10"];
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1703,7 +1720,7 @@ export interface paths {
             cookie?: never;
         };
         /** Document requests across the hostels you can see */
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         /** Ask one resident for one document */
         post: operations["raise"];
@@ -1737,9 +1754,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
-        post: operations["create_11"];
+        post: operations["create_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1753,9 +1770,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
-        post: operations["create_12"];
+        post: operations["create_13"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1787,7 +1804,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_13"];
+        post: operations["create_14"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1934,9 +1951,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
-        post: operations["create_14"];
+        post: operations["create_15"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1951,7 +1968,7 @@ export interface paths {
             cookie?: never;
         };
         /** List admissions. type: ADMITTED (by admission date), CHECKED_OUT, ACTIVE */
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         /** Admit a resident to a bed (creates allocation, deposit and first rent invoice) */
         post: operations["admit"];
@@ -2054,7 +2071,7 @@ export interface paths {
         get: operations["listForOwner"];
         put?: never;
         /** Create a hostel on behalf of an owner */
-        post: operations["create_15"];
+        post: operations["create_16"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2149,7 +2166,7 @@ export interface paths {
             cookie?: never;
         };
         /** Leaving requests for the hostels you can see */
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2295,7 +2312,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2689,7 +2706,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2885,7 +2902,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2969,6 +2986,23 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["removeImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extra-charges/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop an extra charge and take it off unpaid bills */
+        delete: operations["remove_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4340,6 +4374,33 @@ export interface components {
             type: string;
             amount: number;
             description: string;
+        };
+        ExtraChargeRequest: {
+            title: string;
+            amount: number;
+            hostelIds: number[];
+            frequency: string;
+            /** Format: date */
+            startMonth?: string;
+            /** Format: date */
+            endMonth?: string;
+        };
+        ExtraChargeDto: {
+            /** Format: int64 */
+            id?: number;
+            title?: string;
+            amount?: number;
+            frequency?: string;
+            /** Format: date */
+            startMonth?: string;
+            /** Format: date */
+            endMonth?: string;
+            status?: string;
+            hostelIds?: number[];
+            hostelNames?: string[];
+            /** Format: int32 */
+            tenantsBilled?: number;
+            totalBilled?: number;
         };
         ConvertRequest: {
             /** Format: int64 */
@@ -8753,6 +8814,52 @@ export interface operations {
         parameters: {
             query?: {
                 hostelId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExtraChargeDto"][];
+                };
+            };
+        };
+    };
+    create_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraChargeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExtraChargeDto"];
+                };
+            };
+        };
+    };
+    list_10: {
+        parameters: {
+            query?: {
+                hostelId?: number;
                 category?: string;
                 from?: string;
                 to?: string;
@@ -8776,7 +8883,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -8800,7 +8907,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: {
                 hostelId?: number;
@@ -8826,7 +8933,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -8878,7 +8985,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: {
                 hostelId?: number;
@@ -8900,7 +9007,7 @@ export interface operations {
             };
         };
     };
-    create_10: {
+    create_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -8968,7 +9075,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query: {
                 hostelId?: number;
@@ -9040,7 +9147,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query: {
                 hostelId: number;
@@ -9062,7 +9169,7 @@ export interface operations {
             };
         };
     };
-    create_11: {
+    create_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -9086,7 +9193,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: {
                 hostelId?: number;
@@ -9111,7 +9218,7 @@ export interface operations {
             };
         };
     };
-    create_12: {
+    create_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -9163,7 +9270,7 @@ export interface operations {
             };
         };
     };
-    create_13: {
+    create_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -9401,7 +9508,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: {
                 page?: number;
@@ -9424,7 +9531,7 @@ export interface operations {
             };
         };
     };
-    create_14: {
+    create_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -9448,7 +9555,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 hostelId?: number;
@@ -9687,7 +9794,7 @@ export interface operations {
             };
         };
     };
-    create_15: {
+    create_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -9836,7 +9943,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query: {
                 hostelId?: number;
@@ -10028,7 +10135,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: {
                 page?: number;
@@ -10553,7 +10660,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_20: {
         parameters: {
             query?: {
                 unreadOnly?: boolean;
@@ -10831,7 +10938,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_21: {
         parameters: {
             query?: {
                 page?: number;
@@ -10956,6 +11063,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HostelResponse"];
+                };
+            };
+        };
+    };
+    remove_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExtraChargeDto"];
                 };
             };
         };

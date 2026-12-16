@@ -28,6 +28,12 @@ export function createApi(api) {
     changePassword: (currentPassword, newPassword) => post('/auth/change-password', { currentPassword, newPassword }),
   };
 
+  const extraChargeApi = {
+    list: (hostelId) => get('/extra-charges', { hostelId }),
+    create: (body) => post('/extra-charges', body),
+    remove: (id) => del(`/extra-charges/${id}`),
+  };
+
   const dashboardApi = {
     summary: (hostelId) => get('/dashboard/summary', { hostelId }),
     vacancies: (params) => get('/dashboard/vacancies', params),
@@ -379,6 +385,7 @@ export function createApi(api) {
   return {
     authApi,
     dashboardApi,
+    extraChargeApi,
     hostelApi,
     buildingApi,
     floorApi,

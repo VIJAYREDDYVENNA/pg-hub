@@ -53,6 +53,7 @@ public class InvoiceService {
     private final HostelAccessService hostelAccess;
     private final AuditService auditService;
     private final AppClock clock;
+    private final ExtraChargeLines extraCharges;
 
     public record ManualInvoiceRequest(@NotNull Long residentId,
                                        @NotBlank @Size(max = 255) String description,
@@ -125,6 +126,7 @@ public class InvoiceService {
             inv.setDueDate(start.plusDays(settings.getPaymentGraceDays()));
             inv.addItem("RENT", "Rent " + PERIOD_FMT.format(start) + " - " + PERIOD_FMT.format(end),
                     Money.of(a.getMonthlyRent().multiply(BigDecimal.valueOf(cycle))));
+            extraCharges.addTo(inv, cycle);
             recalculate(inv);
             refreshStatus(inv, today);
             invoiceRepository.save(inv);
@@ -172,6 +174,61 @@ public class InvoiceService {
         applyResidentCredit(r.getId());
         auditService.log("INVOICE_CREATED", "INVOICE", inv.getId(), inv.getInvoiceNumber() + " " + req.amount());
         return inv;
+    }
+
+    // ------------------------------------------------------------------ extra charges
+
+    /**
+     * Puts an extra charge on one staying resident's bill now: on their unpaid rent bill if it is not yet due,
+     * otherwise on a bill of its own, so that bills already paid, part paid or late are left as they are.
+     */
+    @Transactional
+    public boolean billExtraCharge(Admission a, Long ownerId, Long userId, Long chargeId, String title,
+                                   BigDecimal amount, LocalDate month) {
+        if (extraCharges.billed(chargeId, a.getResidentId(), month)) {
+            return false;
+        }
+        LocalDate today = clock.today();
+        Invoice inv = invoiceRepository.lockOpenForResident(a.getResidentId(), Invoice.OPEN_STATUSES, List.of("RENT"))
+                .stream()
+                .filter(i -> "PENDING".equals(i.getStatus()) && i.getAmountPaid().signum() == 0
+                        && !i.getDueDate().isBefore(today) && a.getId().equals(i.getAdmissionId()))
+                .reduce((first, later) -> later)
+                .orElse(null);
+        if (inv == null) {
+            inv = newInvoice(ownerId, a.getHostelId(), a.getResidentId(), a.getId(), "OTHER", userId, today);
+            inv.setPeriodStart(month);
+            inv.setPeriodEnd(month.plusMonths(1).minusDays(1));
+            inv.setDueDate(today.plusDays(settingsService.forOwner(ownerId).getPaymentGraceDays()));
+        }
+        inv.addExtraCharge(chargeId, month, title, amount);
+        recalculate(inv);
+        refreshStatus(inv, today);
+        invoiceRepository.save(inv);
+        applyResidentCredit(a.getResidentId());
+        return true;
+    }
+
+    /** Takes a removed extra charge off every bill that nothing has been paid on. */
+    @Transactional
+    public int removeExtraCharge(List<Long> invoiceIds, Long chargeId) {
+        int changed = 0;
+        for (Long id : invoiceIds) {
+            Invoice inv = invoiceRepository.lockById(id).orElseThrow(() -> ApiException.notFound("Invoice"));
+            if (!inv.isOpen() || inv.getAmountPaid().signum() > 0) {
+                continue;
+            }
+            if (inv.getItems().stream().allMatch(i -> chargeId.equals(i.getExtraChargeId()))) {
+                inv.setStatus("CANCELLED");
+                inv.setNotes(appendNote(inv.getNotes(), "Cancelled: extra charge removed"));
+            } else {
+                inv.getItems().removeIf(i -> chargeId.equals(i.getExtraChargeId()));
+                recalculate(inv);
+                refreshStatus(inv, clock.today());
+            }
+            changed++;
+        }
+        return changed;
     }
 
     // ------------------------------------------------------------------ adjustments

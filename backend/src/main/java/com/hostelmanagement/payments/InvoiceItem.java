@@ -15,6 +15,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -39,6 +40,13 @@ public class InvoiceItem {
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
+
+    /** Set on lines that come from an extra charge, with the month the line is for. */
+    @Column(name = "extra_charge_id")
+    private Long extraChargeId;
+
+    @Column(name = "charge_month")
+    private LocalDate chargeMonth;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
