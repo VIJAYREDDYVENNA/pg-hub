@@ -238,6 +238,12 @@ a:hover > .hh-summary-card { transform: translateY(-2px); box-shadow: var(--hh-s
 .hh-summary-value { font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
 .hh-summary-hint { font-size: .74rem; color: var(--hh-muted); }
 .hh-summary-go { color: #CBB8A8; margin-left: auto; }
+/* Tall figure cards: icon above the number, centred, so the space is not left empty. */
+@media (min-width: 992px) {
+  .hh-summary-fill .hh-summary-card { flex-direction: column; justify-content: center; text-align: center; gap: .5rem; }
+  .hh-summary-fill .hh-summary-icon { width: 56px; height: 56px; font-size: 1.6rem; }
+  .hh-summary-fill .hh-summary-value { font-size: 1.9rem; }
+}
 .tone-orange .hh-summary-icon { background: #FFEDE1; color: var(--hh-primary); }
 .tone-green .hh-summary-icon { background: #DDF7E6; color: var(--hh-occupied); }
 .tone-red .hh-summary-icon { background: #FFE2E2; color: var(--hh-vacant); }

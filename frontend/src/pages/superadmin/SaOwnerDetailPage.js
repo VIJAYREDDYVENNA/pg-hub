@@ -142,7 +142,8 @@ export default function SaOwnerDetailPage() {
           </section>
         </div>
         <div className="col-lg-8">
-          <div className="row g-3">
+          {/* The two rows of figures share the profile card's height. */}
+          <div className="row g-3 h-100 hh-summary-fill">
             <div className="col-6 col-md-4"><SummaryCard label="Hostels" value={number(o.hostels)} icon="bi-houses" tone="orange" /></div>
             <div className="col-6 col-md-4"><SummaryCard label="Managers" value={number(o.managers)} icon="bi-person-gear" tone="purple" /></div>
             <div className="col-6 col-md-4"><SummaryCard label="Rooms" value={number(o.rooms)} icon="bi-door-closed" tone="blue" /></div>
