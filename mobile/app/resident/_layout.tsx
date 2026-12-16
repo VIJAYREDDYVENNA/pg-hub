@@ -1,7 +1,9 @@
 import { Stack } from 'expo-router';
+import { usePushRegistration } from '../../src/push';
 import { colors } from '../../src/theme';
 
 export default function ResidentLayout() {
+  usePushRegistration();
   return (
     <Stack screenOptions={{ headerTintColor: colors.primaryDeep, headerTitleStyle: { color: colors.text },
       contentStyle: { backgroundColor: colors.bg } }}>
@@ -9,6 +11,7 @@ export default function ResidentLayout() {
       <Stack.Screen name="invoice/[id]" options={{ title: 'Bill' }} />
       <Stack.Screen name="complaint/[id]" options={{ title: 'Issue' }} />
       <Stack.Screen name="new-complaint" options={{ title: 'Report an issue' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="notices" options={{ title: 'Notices' }} />
       <Stack.Screen name="stay" options={{ title: 'My stay' }} />
       <Stack.Screen name="edit-profile" options={{ title: 'Edit your details' }} />

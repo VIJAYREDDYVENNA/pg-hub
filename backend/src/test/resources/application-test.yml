@@ -26,6 +26,9 @@ app:
     async: false
   mail:
     mode: LOG
+  push:
+    mode: MOCK
+    async: false
   super-admin:
     email: ""
     password: ""

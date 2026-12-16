@@ -260,6 +260,14 @@ export function createApi(api) {
     vacateRequestsPage: (params) => get('/resident/vacate-requests', params),
     giveNotice: (body) => post('/resident/vacate-requests', body),
     withdrawNotice: (id) => post(`/resident/vacate-requests/${id}/withdraw`),
+
+    // The app's inbox, and the phones that receive push messages.
+    notificationsPage: (params) => get('/resident/notifications', params),
+    unreadNotifications: () => get('/resident/notifications/unread-count'),
+    markNotificationRead: (id) => post(`/resident/notifications/${id}/read`),
+    markAllNotificationsRead: () => post('/resident/notifications/read-all'),
+    registerDevice: (token, platform) => post('/resident/devices', { token, platform }),
+    removeDevice: (token) => api.delete('/resident/devices', { data: { token } }).then((r) => r.data),
   };
 
   /** Staff side: what has been asked of a resident, and what has arrived. */

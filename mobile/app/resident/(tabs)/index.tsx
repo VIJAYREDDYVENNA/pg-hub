@@ -16,10 +16,11 @@ const greeting = () => {
 export default function ResidentHome() {
   const { user } = useAuth();
   const state = useLoad<any>(() => api.residentPortalApi.dashboard());
+  const unread = useLoad<any>(() => api.residentPortalApi.unreadNotifications());
   const first = String(user?.fullName || '').trim().split(/\s+/)[0];
 
   return (
-    <Screen refreshing={state.refreshing} onRefresh={state.reload}>
+    <Screen refreshing={state.refreshing} onRefresh={() => { state.reload(); unread.reload(); }}>
       <Async state={state}>
         {(data) => {
           const owes = Number(data.outstandingBalance) > 0;
@@ -51,6 +52,8 @@ export default function ResidentHome() {
                 )}
               </View>
 
+              <Item icon="notifications-outline" title="Notifications" onPress={() => router.push('/resident/notifications')}
+                subtitle={unread.data?.count > 0 ? `${unread.data.count} unread` : 'Nothing new'} />
               <Item icon="receipt-outline" title="Bills" onPress={() => router.push('/resident/bills')}
                 subtitle={data.openInvoiceCount > 0 ? `${data.openInvoiceCount} unpaid` : 'All settled'} />
               <Item icon="construct-outline" title="Report an issue" onPress={() => router.push('/resident/issues')}

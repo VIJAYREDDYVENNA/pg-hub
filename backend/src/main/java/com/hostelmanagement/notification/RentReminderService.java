@@ -3,6 +3,7 @@ package com.hostelmanagement.notification;
 import com.hostelmanagement.common.AppClock;
 import com.hostelmanagement.common.scheduling.DbJobLock;
 import com.hostelmanagement.config.AppProperties;
+import com.hostelmanagement.notification.push.ResidentNotificationService;
 import com.hostelmanagement.notification.RentReminderPolicy.Stage;
 import com.hostelmanagement.notification.whatsapp.WhatsAppMessage;
 import com.hostelmanagement.notification.whatsapp.WhatsAppService;
@@ -18,6 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +44,7 @@ import java.util.Optional;
 public class RentReminderService {
 
     static final String LOCK_NAME = "rent-reminders";
+    private static final DateTimeFormatter DUE = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
     public record Result(int considered, int sent, int skipped, int failed) {
     }
@@ -56,9 +59,12 @@ public class RentReminderService {
     private final DbJobLock jobLock;
     private final AppClock clock;
     private final TransactionTemplate tx;
+    private final ResidentNotificationService residentNotifications;
 
     public RentReminderService(JdbcTemplate jdbc, AppProperties props, WhatsAppService whatsApp, EntitlementService entitlements,
-                               DbJobLock jobLock, AppClock clock, PlatformTransactionManager transactionManager) {
+                               DbJobLock jobLock, AppClock clock, PlatformTransactionManager transactionManager,
+                               ResidentNotificationService residentNotifications) {
+        this.residentNotifications = residentNotifications;
         this.jdbc = jdbc;
         this.props = props;
         this.whatsApp = whatsApp;
@@ -128,7 +134,41 @@ public class RentReminderService {
                 log.warn("Could not send the automatic reminder for invoice {}: {}", c.invoiceId(), e.getMessage());
             }
         }
+        notifyResidents(today, from, to, overdueInterval, overdueMax);
         return new Result(candidates.size(), sent, skipped, failed);
+    }
+
+    /**
+     * The same reminders in the resident's app inbox and on their phone. These do not need WhatsApp consent or the
+     * WhatsApp plan feature, only the owner's "automatic reminders" switch.
+     */
+    private void notifyResidents(LocalDate today, LocalDate from, LocalDate to, int overdueInterval, int overdueMax) {
+        jdbc.query("""
+                SELECT i.id, i.owner_id, i.resident_id, i.invoice_number, i.due_date,
+                       i.total_amount - i.amount_paid AS balance, s.reminder_days_before
+                FROM invoices i
+                JOIN residents r ON r.id = i.resident_id
+                JOIN owner_settings s ON s.owner_id = i.owner_id
+                WHERE s.auto_reminders_enabled = TRUE
+                  AND i.status IN ('PENDING', 'PARTIALLY_PAID', 'OVERDUE') AND i.total_amount > i.amount_paid
+                  AND r.status = 'ACTIVE' AND i.due_date BETWEEN ? AND ?""",
+                rs -> {
+                    LocalDate due = rs.getDate("due_date").toLocalDate();
+                    Optional<Stage> stage = RentReminderPolicy.currentStage(due, today, rs.getInt("reminder_days_before"),
+                            overdueInterval, overdueMax);
+                    if (stage.isEmpty()) {
+                        return;
+                    }
+                    try {
+                        residentNotifications.notify(rs.getLong("owner_id"), rs.getLong("resident_id"), "RENT_REMINDER",
+                                stage.get().isOverdue() ? "Payment overdue" : "Payment reminder",
+                                "Rs. " + rs.getBigDecimal("balance").toPlainString() + " for "
+                                        + rs.getString("invoice_number") + ", due " + DUE.format(due) + ".",
+                                "/bills", "res-rent-" + rs.getLong("id") + "-" + stage.get().key());
+                    } catch (RuntimeException e) {
+                        log.warn("Could not notify about invoice {}: {}", rs.getLong("id"), e.getMessage());
+                    }
+                }, Date.valueOf(from), Date.valueOf(to));
     }
 
     /** @return true if a message was created; false if the invoice is settled or this stage was already sent. */

@@ -33,7 +33,8 @@
           "photosPermission": "HostelHub uses your photos so you can send documents and set your picture.",
           "cameraPermission": "HostelHub uses the camera so you can photograph documents."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "scheme": "hostelhub"
   }

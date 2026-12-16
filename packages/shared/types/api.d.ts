@@ -837,6 +837,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resident/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resident/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resident/invoices/{id}/orders": {
         parameters: {
             query?: never;
@@ -865,6 +897,22 @@ export interface paths {
         put?: never;
         post: operations["submitDocument"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resident/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["register"];
+        delete: operations["remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1045,6 +1093,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["refresh_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/app-return/razorpay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand a checkout result back to the mobile app */
+        post: operations["razorpay"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1244,7 +1309,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["read"];
+        post: operations["read_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1260,7 +1325,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["readAll"];
+        post: operations["readAll_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2141,6 +2206,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resident/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_18"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resident/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["unread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resident/me": {
         parameters: {
             query?: never;
@@ -2446,7 +2543,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2642,7 +2739,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3871,6 +3968,10 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        DeviceRequest: {
+            token: string;
+            platform: string;
+        };
         ComplaintRequest: {
             title: string;
             description?: string;
@@ -4387,6 +4488,28 @@ export interface components {
             partialPayments?: boolean;
             webhooks?: boolean;
             paymentMethods?: string[];
+        };
+        PageResponseResidentNotificationDto: {
+            content?: components["schemas"]["ResidentNotificationDto"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        ResidentNotificationDto: {
+            /** Format: int64 */
+            id?: number;
+            type?: string;
+            title?: string;
+            body?: string;
+            link?: string;
+            read?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
         };
         StayDto: {
             /** Format: int64 */
@@ -5017,6 +5140,9 @@ export interface components {
             totalElements?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        RemoveDeviceRequest: {
+            token: string;
         };
     };
     responses: never;
@@ -7013,6 +7139,44 @@ export interface operations {
             };
         };
     };
+    read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     createOrder: {
         parameters: {
             query?: never;
@@ -7087,6 +7251,50 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["DocumentRequestDto"];
                 };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7396,6 +7604,34 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptDto"];
+                };
+            };
+        };
+    };
+    razorpay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    form: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
         };
@@ -7751,7 +7987,7 @@ export interface operations {
             };
         };
     };
-    read: {
+    read_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -7775,7 +8011,7 @@ export interface operations {
             };
         };
     };
-    readAll: {
+    readAll_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -9473,6 +9709,51 @@ export interface operations {
             };
         };
     };
+    list_18: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseResidentNotificationDto"];
+                };
+            };
+        };
+    };
+    unread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: number;
+                    };
+                };
+            };
+        };
+    };
     me_1: {
         parameters: {
             query?: never;
@@ -9865,7 +10146,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: {
                 unreadOnly?: boolean;
@@ -10143,7 +10424,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_20: {
         parameters: {
             query?: {
                 page?: number;

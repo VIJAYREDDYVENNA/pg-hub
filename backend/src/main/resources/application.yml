@@ -95,6 +95,11 @@ app:
     template-name: ${WHATSAPP_TEMPLATE_NAME:}
     otp-template-name: ${WHATSAPP_OTP_TEMPLATE_NAME:}
     template-language: ${WHATSAPP_TEMPLATE_LANGUAGE:en}
+  push:
+    # MOCK (default) records simulated pushes only. EXPO sends through the Expo Push Service.
+    mode: ${PUSH_MODE:MOCK}
+    # Only needed if "enhanced security for push" is switched on in the Expo account
+    expo-access-token: ${EXPO_ACCESS_TOKEN:}
   reminders:
     # Master switch for the daily job. Each owner also has to enable "automatic reminders" in Settings.
     enabled: ${RENT_REMINDERS_ENABLED:true}

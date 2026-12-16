@@ -5,6 +5,7 @@ import com.hostelmanagement.admission.AdmissionRepository;
 import com.hostelmanagement.common.ApiException;
 import com.hostelmanagement.common.AppClock;
 import com.hostelmanagement.common.audit.AuditService;
+import com.hostelmanagement.common.events.DomainEvents;
 import com.hostelmanagement.owner.OwnerSettingsService;
 import com.hostelmanagement.resident.Resident;
 import com.hostelmanagement.resident.ResidentRepository;
@@ -13,6 +14,7 @@ import com.hostelmanagement.security.CurrentUser;
 import com.hostelmanagement.security.HostelAccessService;
 import com.hostelmanagement.security.ResidentPrincipal;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -44,6 +46,7 @@ public class VacateRequestService {
     private final AuditService auditService;
     private final NamedParameterJdbcTemplate jdbc;
     private final AppClock clock;
+    private final ApplicationEventPublisher events;
 
     public record VacateRequestDto(Long id, Long residentId, String residentName, Long hostelId, String hostelName,
                                    String roomNumber, String bedLabel, LocalDate requestedCheckoutDate,
@@ -160,6 +163,7 @@ public class VacateRequestService {
         stamp(v, notes);
         auditService.log("VACATE_APPROVED", "VACATE_REQUEST", v.getId(),
                 "resident=" + v.getResidentId() + ", checkout=" + agreed);
+        events.publishEvent(new DomainEvents.VacateApproved(v.getOwnerId(), v.getResidentId(), v.getId(), agreed));
         return one(v.getId());
     }
 

@@ -1,5 +1,6 @@
 package com.hostelmanagement.resident.portal;
 
+import com.hostelmanagement.notification.push.ResidentNotificationService;
 import com.hostelmanagement.auth.TokenHashing;
 import com.hostelmanagement.common.ApiException;
 import com.hostelmanagement.common.AppClock;
@@ -49,6 +50,7 @@ public class ResidentAuthService {
     private final AuditService auditService;
     private final AppProperties props;
     private final AppClock clock;
+    private final ResidentNotificationService residentNotifications;
 
     private static final int MAX_PASSWORD_FAILURES = 5;
     private static final Duration PASSWORD_LOCK = Duration.ofMinutes(15);
@@ -247,6 +249,8 @@ public class ResidentAuthService {
     @Transactional
     public void revokeAllSessions(Long residentId) {
         tokens.revokeAllForResident(residentId, clock.now());
+        // A phone whose access was withdrawn must stop receiving this resident's messages
+        residentNotifications.removeAllDevices(residentId);
     }
 
     private Session startSession(Long residentId) {

@@ -1,5 +1,6 @@
 package com.hostelmanagement.notification.whatsapp;
 
+import com.hostelmanagement.notification.push.ResidentNotificationService;
 import com.hostelmanagement.common.ApiException;
 import com.hostelmanagement.common.AppClock;
 import com.hostelmanagement.common.scheduling.LockedJob;
@@ -62,6 +63,7 @@ public class WhatsAppService {
     private final AppProperties props;
     private final AppClock clock;
     private final LockedJob lockedJob;
+    private final ResidentNotificationService residentNotifications;
 
     /**
      * @param residentId when set, the resident's mobile and consent are used; otherwise {@code toPhone} must be given
@@ -180,6 +182,10 @@ public class WhatsAppService {
         vars.put("roomNumber", inv.get("room_number") == null ? "-" : (String) inv.get("room_number"));
         WhatsAppMessage m = send(new SendCommand(user.ownerId(), hostelId, ((Number) inv.get("resident_id")).longValue(),
                 null, code, vars, null, "INVOICE", invoiceId, user.userId()));
+        residentNotifications.notify(user.ownerId(), ((Number) inv.get("resident_id")).longValue(), "RENT_REMINDER",
+                due.isBefore(clock.today()) ? "Payment overdue" : "Payment reminder",
+                "Rs. " + vars.get("amount") + " for " + vars.get("invoiceNumber") + ", due " + vars.get("dueDate") + ".",
+                "/bills", "res-reminder-" + invoiceId + "-" + clock.today());
         auditService.log("WHATSAPP_REMINDER", "INVOICE", invoiceId, m.getStatus() + (m.isSimulated() ? " (simulated)" : ""));
         return m;
     }

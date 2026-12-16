@@ -5,6 +5,8 @@ import com.hostelmanagement.common.events.DomainEvents.EnquiryCreated;
 import com.hostelmanagement.common.events.DomainEvents.MaintenanceChanged;
 import com.hostelmanagement.common.events.DomainEvents.PaymentRecorded;
 import com.hostelmanagement.common.events.DomainEvents.ResidentCheckedOut;
+import com.hostelmanagement.common.events.DomainEvents.VacateApproved;
+import com.hostelmanagement.notification.push.ResidentNotificationService;
 import com.hostelmanagement.notification.whatsapp.WhatsAppService;
 import com.hostelmanagement.notification.whatsapp.WhatsAppService.SendCommand;
 import lombok.extern.slf4j.Slf4j;
@@ -35,14 +37,17 @@ public class NotificationEventListener {
 
     private final NotificationService notifications;
     private final WhatsAppService whatsApp;
+    private final ResidentNotificationService residents;
     private final TaskExecutor whatsAppExecutor;
     private final TransactionTemplate whatsAppTransaction;
 
     public NotificationEventListener(NotificationService notifications, WhatsAppService whatsApp,
+                                     ResidentNotificationService residents,
                                      @Qualifier("whatsAppExecutor") TaskExecutor whatsAppExecutor,
                                      PlatformTransactionManager transactionManager) {
         this.notifications = notifications;
         this.whatsApp = whatsApp;
+        this.residents = residents;
         this.whatsAppExecutor = whatsAppExecutor;
         this.whatsAppTransaction = new TransactionTemplate(transactionManager);
         this.whatsAppTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -55,6 +60,9 @@ public class NotificationEventListener {
     @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onAdmission(AdmissionCreated e) {
+        safely(() -> residents.notify(e.ownerId(), e.residentId(), "ADMISSION", "Welcome to your new room",
+                "You have been admitted to Room " + e.roomNumber() + " / Bed " + e.bedLabel() + " from "
+                        + DATE.format(e.admissionDate()) + ".", "/stay", "res-admission-" + e.admissionId()));
         safely(() -> {
             notifications.notifyHostel(e.ownerId(), e.hostelId(), NotificationTypes.NEW_ADMISSION, "New admission",
                     e.residentName() + " admitted to Room " + e.roomNumber() + " / Bed " + e.bedLabel(),
@@ -79,6 +87,9 @@ public class NotificationEventListener {
     @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onPayment(PaymentRecorded e) {
+        safely(() -> residents.notify(e.ownerId(), e.residentId(), "PAYMENT", "Payment received",
+                "Rs. " + e.amount().toPlainString() + " received. Receipt " + e.receiptNumber() + ".",
+                "/bills", "res-payment-" + e.paymentId()));
         safely(() -> {
             notifications.notifyHostel(e.ownerId(), e.hostelId(), NotificationTypes.PAYMENT_RECEIVED, "Payment received",
                     "Rs. " + e.amount().toPlainString() + " from " + e.residentName() + " (" + e.receiptNumber() + ")",
@@ -106,6 +117,13 @@ public class NotificationEventListener {
     public void onEnquiry(EnquiryCreated e) {
         safely(() -> notifications.notifyHostel(e.ownerId(), e.hostelId(), NotificationTypes.NEW_ENQUIRY, "New enquiry",
                 e.name() + " enquired about a bed", "/enquiries?id=" + e.enquiryId(), "enquiry-" + e.enquiryId()));
+    }
+
+    @TransactionalEventListener
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onVacateApproved(VacateApproved e) {
+        safely(() -> residents.notify(e.ownerId(), e.residentId(), "VACATE_APPROVED", "Leaving request approved",
+                "Your leaving date is " + DATE.format(e.checkoutDate()) + ".", "/leave", "res-vacate-" + e.requestId()));
     }
 
     private void safely(Runnable r) {

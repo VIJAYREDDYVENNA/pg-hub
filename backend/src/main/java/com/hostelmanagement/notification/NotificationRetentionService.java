@@ -3,6 +3,7 @@ package com.hostelmanagement.notification;
 import com.hostelmanagement.common.AppClock;
 import com.hostelmanagement.common.scheduling.DbJobLock;
 import com.hostelmanagement.config.AppProperties;
+import com.hostelmanagement.notification.push.ResidentNotificationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,7 @@ public class NotificationRetentionService {
     private final AppClock clock;
     private final int retentionDays;
     private final int batchSize;
+    private ResidentNotificationService residentInbox;
 
     @org.springframework.beans.factory.annotation.Autowired
     public NotificationRetentionService(NotificationRepository repository, DbJobLock jobLock, AppClock clock,
@@ -49,6 +51,11 @@ public class NotificationRetentionService {
         this.clock = clock;
         this.retentionDays = retentionDays;
         this.batchSize = batchSize;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setResidentNotifications(ResidentNotificationService service) {
+        this.residentInbox = service;
     }
 
     /** Scheduled entry point. Never throws: a failed run is logged and retried by the next day's run. */
@@ -81,6 +88,12 @@ public class NotificationRetentionService {
             deleted = repository.deleteExpiredBatch(cutoff, batchSize);
             total += deleted;
         } while (deleted == batchSize);
+        if (residentInbox != null) {
+            int removed;
+            do {
+                removed = residentInbox.purgeBatch(cutoff, batchSize);
+            } while (removed == batchSize);
+        }
         return total;
     }
 }

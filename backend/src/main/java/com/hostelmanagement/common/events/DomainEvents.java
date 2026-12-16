@@ -27,6 +27,9 @@ public final class DomainEvents {
                                      boolean created, Long userId) {
     }
 
+    public record VacateApproved(Long ownerId, Long residentId, Long requestId, LocalDate checkoutDate) {
+    }
+
     public record EnquiryCreated(Long ownerId, Long hostelId, Long enquiryId, String name, Long userId) {
     }
 }
