@@ -75,6 +75,10 @@ body { max-width: 100%; overflow-x: clip; }
   .btn-group { flex-wrap: wrap; }
   .hh-hostel-card { flex-basis: 78vw; }
   .hh-plan-badge strong { font-size: 1rem; }
+  /* Two cards to a row leave no room beside the icon for large amounts: let the text drop below it */
+  .hh-summary-card { flex-wrap: wrap; }
+  .hh-summary-card > div:nth-child(2) { flex: 1 1 6.5rem; min-width: 0; overflow-wrap: anywhere; }
+  .hh-summary-go { display: none; }
 }
 
 /* Laptop widths: the dashboard right column is narrow — stack the donut and use 2-column quick actions */

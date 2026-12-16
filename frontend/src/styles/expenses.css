@@ -102,24 +102,6 @@
   padding: .65rem 1rem; font-size: .82rem; }
 .hh-exp-notice > svg { color: var(--hh-primary); flex: 0 0 auto; font-size: 1.05rem; }
 
-/* ---- responsive ---- */
-@media (max-width: 1399.98px) {
-  .hh-exp-stat-value { font-size: 1.35rem; }
-  .hh-exp-layout { grid-template-columns: minmax(0, 1fr) 340px; }
-  .hh-exp-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 1199.98px) {
-  .hh-exp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hh-exp-layout { grid-template-columns: minmax(0, 1fr); }
-  .hh-exp-aside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 767.98px) {
-  .hh-exp-stats { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
-  .hh-exp-aside { grid-template-columns: minmax(0, 1fr); }
-  .hh-exp-filter-grid, .hh-exp-more { grid-template-columns: minmax(0, 1fr); }
-  .hh-exp-bars li { grid-template-columns: 90px minmax(0, 1fr) 70px; }
-}
-
 /* ---- density tweaks: keep rows to a single line ---- */
 .hh-exp-table td { white-space: nowrap; }
 .hh-exp-table td .hh-exp-name { white-space: normal; }
@@ -137,4 +119,22 @@
 .hh-exp-table .w-actions { width: 64px; }
 .hh-exp-name { max-width: 190px; }
 .hh-exp-table-card .hh-pagination { padding: .75rem 1.1rem; margin: 0; }
-@media (max-width: 1399.98px) { .hh-exp-layout { grid-template-columns: minmax(0, 1fr) 330px; } .hh-exp-table { min-width: 760px; } }
+@media (max-width: 1399.98px) { .hh-exp-table { min-width: 760px; } }
+
+/* ---- responsive (keep last, so these win) ---- */
+@media (max-width: 1399.98px) {
+  .hh-exp-stat-value { font-size: 1.35rem; }
+  .hh-exp-layout { grid-template-columns: minmax(0, 1fr) 330px; }
+  .hh-exp-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1199.98px) {
+  .hh-exp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hh-exp-layout { grid-template-columns: minmax(0, 1fr); }
+  .hh-exp-aside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+  .hh-exp-stats { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+  .hh-exp-aside { grid-template-columns: minmax(0, 1fr); }
+  .hh-exp-filter-grid, .hh-exp-more { grid-template-columns: minmax(0, 1fr); }
+  .hh-exp-bars li { grid-template-columns: 90px minmax(0, 1fr) 70px; }
+}
