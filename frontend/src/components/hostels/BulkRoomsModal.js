@@ -101,8 +101,8 @@ const DEFAULT_ROOMS = 4;
 const DEFAULT_ROOM = { type: DEFAULT_ROOM_TYPE, beds: String(bedsForRoomType(DEFAULT_ROOM_TYPE)) };
 
 /**
- * Adds a floor's rooms from just two things: how many rooms, and each one's sharing. Numbers carry on
- * from the floor, and rent and deposit are copied from rooms already on
+ * Adds a floor's rooms from just two things: the first room number, how many rooms, and
+ * each one's sharing. and rent and deposit are copied from rooms already on
  * the floor (0 on an empty floor; they are asked for when a resident is admitted). Any of these can be
  * changed later by editing the room. The backend creates them all together or not at all.
  */
@@ -150,6 +150,10 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
     const wanted = parseInt(count, 10);
     if (!(wanted >= 1 && wanted <= MAX_ROOMS_PER_BATCH)) {
       setFormError(`Enter between 1 and ${MAX_ROOMS_PER_BATCH} rooms.`);
+      return;
+    }
+    if (numbers.some((n) => !n || n.length > 20)) {
+      setFormError('Enter a first room number that ends in a digit, such as 101 or G01.');
       return;
     }
     const bad = plan.findIndex(({ beds }) => !(Number(beds) >= 1 && Number(beds) <= 30 && Number.isInteger(Number(beds))));
@@ -201,6 +205,11 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
     <Modal show={show} title={`Add rooms${floorName ? ` to ${floorName}` : ''}`} onClose={onClose} footer={footer}>
       {formError && <div className="alert alert-danger py-2" role="alert">{formError}</div>}
       <form onSubmit={save} noValidate>
+        <label className="form-label" htmlFor="bulk-start">First room number</label>
+        <input id="bulk-start" className="form-control" value={start} maxLength={20} placeholder="e.g. 101, G01, A-1"
+          onChange={(e) => setStart(e.target.value)} />
+        <div className="form-text mb-3">The other rooms count up from this one.</div>
+
         <label className="form-label" htmlFor="bulk-count">How many rooms on this floor?</label>
         <input id="bulk-count" type="number" min={1} max={MAX_ROOMS_PER_BATCH} inputMode="numeric"
           className="form-control mb-3" value={count} onChange={(e) => changeCount(e.target.value)} />

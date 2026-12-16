@@ -198,7 +198,6 @@ export default function HostelSetupPage() {
                   {canRoom && (
                     <div className="d-flex gap-1">
                       <button type="button" className="btn btn-sm btn-primary" onClick={() => setDialog({ type: 'rooms', floorId: f.id, floorName: f.name, floorRooms: f.rooms, floorLevel: f.levelNumber })}><Icon className="bi bi-plus-lg me-1" />Rooms</button>
-                      <button type="button" className="btn btn-sm btn-soft" onClick={() => setDialog({ type: 'room', floorId: f.id })}>One room</button>
                       <button type="button" className="btn btn-sm btn-light" aria-label={`Edit ${f.name}`} onClick={() => setDialog({ type: 'floor', building: b, floor: f })}><Icon className="bi bi-pencil" /></button>
                       <button type="button" className="btn btn-sm btn-light text-danger" aria-label={`Delete ${f.name}`} onClick={() => setConfirm({ kind: 'floor', item: f })}><Icon className="bi bi-trash" /></button>
                     </div>

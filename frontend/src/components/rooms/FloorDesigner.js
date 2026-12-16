@@ -241,7 +241,6 @@ export default function FloorDesigner() {
                       {editable && (
                         <div className="d-flex gap-2 flex-wrap">
                           <button type="button" className="btn btn-sm btn-light" onClick={() => setModal({ type: 'rooms', floorName: floor.name })}><Icon className="bi bi-plus-lg me-1" />Add rooms</button>
-                          <button type="button" className="btn btn-sm btn-light" onClick={() => setModal({ type: 'room', room: null })}>One room</button>
                           <button type="button" className="btn btn-sm btn-light" disabled={!dirty || saving} onClick={loadFloor}>Reset</button>
                           <button type="button" className="btn btn-sm btn-primary" disabled={!dirty || saving} onClick={saveLayout}>
                             {saving ? <span className="spinner-border spinner-border-sm me-1" /> : <Icon className="bi bi-check2 me-1" />}Save layout
