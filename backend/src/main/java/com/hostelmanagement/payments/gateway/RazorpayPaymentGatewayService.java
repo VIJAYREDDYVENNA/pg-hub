@@ -77,6 +77,8 @@ public class RazorpayPaymentGatewayService implements PaymentGatewayService {
         body.put("amount", req.amountMinor());
         body.put("currency", req.currency());
         body.put("receipt", req.receipt());
+        // Capture automatically: only a captured payment settles the invoice (see toPayment)
+        body.put("payment_capture", 1);
         ObjectNode notes = body.putObject("notes");
         req.notes().forEach(notes::put);
         JsonNode order = call(() -> http.post().uri("/orders").contentType(MediaType.APPLICATION_JSON)

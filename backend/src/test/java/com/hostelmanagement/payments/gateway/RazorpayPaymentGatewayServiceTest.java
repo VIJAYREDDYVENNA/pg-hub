@@ -72,6 +72,8 @@ class RazorpayPaymentGatewayServiceTest {
         server.expect(requestTo("https://api.razorpay.test/v1/orders")).andExpect(method(HttpMethod.POST))
                 .andExpect(jsonPath("$.amount").value(150050))
                 .andExpect(jsonPath("$.currency").value("INR"))
+                // Capture must not depend on the dashboard setting: an authorized payment never settles the invoice
+                .andExpect(jsonPath("$.payment_capture").value(1))
                 .andExpect(jsonPath("$.receipt").value("INV-1-ABC"))
                 .andExpect(jsonPath("$.notes.invoice_id").value("42"))
                 .andRespond(withSuccess("{\"id\":\"order_abc\",\"amount\":150050,\"currency\":\"INR\"}", MediaType.APPLICATION_JSON));
