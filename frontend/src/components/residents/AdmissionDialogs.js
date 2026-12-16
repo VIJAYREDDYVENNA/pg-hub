@@ -1,3 +1,4 @@
+import { MONEY_RULE } from '@hostelhub/shared/validation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Modal from '../common/Modal';
@@ -9,7 +10,6 @@ import { errorMessage } from '../../services/apiClient';
 import { useToast } from '../../context/ToastContext';
 import { addDays, money, today } from '../../utils/format';
 
-const MONEY_RULE = { pattern: { value: /^\d+(\.\d{1,2})?$/, message: 'Enter an amount like 5000 or 5000.50' } };
 
 /** Edit expected checkout / confirmation / rent / notes of an active admission. */
 export function EditAdmissionModal({ admission, onClose, onDone }) {

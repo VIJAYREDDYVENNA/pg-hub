@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { can } from '@hostelhub/shared/permissions';
 import { authApi, residentPortalApi } from '../services/endpoints';
 import { isSessionAlive, restoreSession, setAccessToken, setAuthMode, setSessionExpiredHandler } from '../services/apiClient';
 
@@ -129,7 +130,7 @@ export function AuthProvider({ children }) {
     isSuperAdmin: !!user?.roles?.includes('SUPER_ADMIN'),
     isResident: !!user?.roles?.includes('RESIDENT'),
     // Residents hold no permissions at all, so this is false for them, which is what we want.
-    can: (perm) => !!user && (user.roles?.includes('OWNER') || user.permissions?.includes(perm)),
+    can: (perm) => can(user, perm),
   }), [user, initializing, expired, signIn, logout, reloadUser,
     requestResidentCode, verifyResidentCode, selectResidentProfile, devResidentSignIn]);
 

@@ -5,7 +5,7 @@ module.exports = {
   testMatch: ['<rootDir>/src/**/*.test.{js,jsx}'],
   transform: { '^.+\.m?jsx?$': 'babel-jest' },
   moduleFileExtensions: ['js', 'jsx', 'mjs', 'json'],
-  moduleNameMapper: { '\.(css|svg|png|jpe?g|webp|gif)$': '<rootDir>/src/test/fileMock.js' },
+  moduleNameMapper: { '^@hostelhub/shared/(.*)$': '<rootDir>/../packages/shared/src/$1', '\.(css|svg|png|jpe?g|webp|gif)$': '<rootDir>/src/test/fileMock.js' },
   setupFilesAfterEnv: ['<rootDir>/src/test/setupTests.js'],
   testPathIgnorePatterns: ['/node_modules/', '/build/'],
 };

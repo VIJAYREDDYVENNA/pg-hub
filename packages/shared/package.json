@@ -1,0 +1,10 @@
+{
+  "name": "@hostelhub/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API client, types, validation, formatting and labels shared by the web and mobile apps",
+  "types": "types/index.d.ts",
+  "scripts": {
+    "test": "node --test"
+  }
+}

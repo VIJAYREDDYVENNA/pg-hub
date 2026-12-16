@@ -1,3 +1,4 @@
+import { MONEY_RULE } from '@hostelhub/shared/validation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Modal from '../common/Modal';
@@ -10,7 +11,6 @@ import { bedsForRoomType, roomTypeOptions, DEFAULT_ROOM_TYPE } from './roomTypes
 
 const blank = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim());
 const int = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : parseInt(v, 10));
-const MONEY_RULE = { pattern: { value: /^\d+(\.\d{1,2})?$/, message: 'Enter an amount like 5000 or 5000.50' } };
 
 const ACTIVE_OPTIONS = [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }];
 export const ROOM_CONFIG_STATUS = [

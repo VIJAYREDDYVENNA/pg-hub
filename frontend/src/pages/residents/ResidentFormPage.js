@@ -1,3 +1,4 @@
+import { EMAIL, OPT_PHONE, PHONE } from '@hostelhub/shared/validation';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -13,9 +14,6 @@ import { errorMessage } from '../../services/apiClient';
 import { today } from '../../utils/format';
 import Icon from '../../components/common/Icon';
 
-const PHONE = { value: /^[+]?[0-9 ]{10,15}$/, message: 'Enter a valid 10-digit mobile number' };
-const OPT_PHONE = { value: /^$|^[+]?[0-9 ]{10,15}$/, message: 'Enter a valid phone number' };
-const EMAIL = { value: /^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Enter a valid email address' };
 
 const FIELDS = ['fullName', 'mobile', 'alternateMobile', 'email', 'dateOfBirth', 'gender', 'address', 'emergencyContactName',
   'emergencyContactPhone', 'idDocumentType', 'idDocumentNumber', 'guardianName', 'guardianPhone', 'guardianRelation', 'occupation', 'notes'];

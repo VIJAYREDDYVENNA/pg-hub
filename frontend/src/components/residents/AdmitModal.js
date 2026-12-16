@@ -1,3 +1,4 @@
+import { MONEY_PATTERN } from '@hostelhub/shared/validation';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Modal from '../common/Modal';
@@ -10,7 +11,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { money, today } from '../../utils/format';
 
-const MONEY_PATTERN = { value: /^\d+(\.\d{1,2})?$/, message: 'Enter an amount like 5000 or 5000.50' };
 const CYCLES = [
   { value: 'MONTHLY', label: 'Monthly' }, { value: 'QUARTERLY', label: 'Quarterly' },
   { value: 'HALF_YEARLY', label: 'Half-yearly' }, { value: 'YEARLY', label: 'Yearly' }, { value: 'CUSTOM', label: 'Custom' },

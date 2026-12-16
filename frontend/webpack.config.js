@@ -54,7 +54,11 @@ module.exports = (env, argv) => {
     },
     // No source maps in production: they publish the whole source, development conveniences included
     devtool: prod ? false : 'eval-cheap-module-source-map',
-    resolve: { extensions: ['.js', '.jsx'] },
+    resolve: {
+      extensions: ['.js', '.jsx'],
+      // Code shared with the mobile app; see packages/shared.
+      alias: { '@hostelhub/shared': path.resolve(__dirname, '../packages/shared/src') },
+    },
     module: {
       rules: [
         { test: /\.jsx?$/, exclude: /node_modules/, use: 'babel-loader' },

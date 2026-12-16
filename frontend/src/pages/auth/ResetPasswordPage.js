@@ -1,3 +1,4 @@
+import { PASSWORD_RULE } from '@hostelhub/shared/validation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -6,10 +7,7 @@ import { errorMessage } from '../../services/apiClient';
 import { AuthShell } from './LoginPage';
 import Icon from '../../components/common/Icon';
 
-export const PASSWORD_RULE = {
-  required: 'Enter a new password',
-  pattern: { value: /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/, message: 'At least 8 characters with a letter and a number' },
-};
+export { PASSWORD_RULE };
 
 export default function ResetPasswordPage() {
   const [params] = useSearchParams();

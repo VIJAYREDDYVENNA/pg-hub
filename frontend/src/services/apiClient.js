@@ -1,11 +1,12 @@
 import axios from 'axios';
+import { errorMessage, fieldErrors } from '@hostelhub/shared/api/errors';
+import { attachSessionRefresh, checkSessionAlive, singleFlight } from '@hostelhub/shared/api/session';
 
 /**
  * Central API client. The short-lived access token is kept in memory only (never in localStorage);
  * the refresh token lives in an HttpOnly cookie managed by the backend. A 401 triggers one refresh attempt.
  */
 let accessToken = null;
-let refreshPromise = null;
 let onSessionExpired = () => {};
 
 /**
@@ -55,68 +56,27 @@ export async function restoreSession() {
 
 const askSession = () => axios.get(isResidentMode() ? '/api/resident/auth/session' : '/api/auth/session', { withCredentials: true });
 
-/**
- * False only when the server says the session is over. An unreachable server (mid-restart) says nothing,
- * so the user stays put until it answers. A refusal is asked twice: another tab may have just rotated the cookie.
- */
-export async function isSessionAlive(retryAfterMs = 1500) {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      await askSession();
-      return true;
-    } catch (error) {
-      if (error?.response?.status !== 401) return true;
-      if (attempt === 0) await new Promise((resolve) => { setTimeout(resolve, retryAfterMs); });
-    }
-  }
-  return false;
+/** False only when the server says the session is over; see checkSessionAlive. */
+export function isSessionAlive(retryAfterMs) {
+  return checkSessionAlive(askSession, retryAfterMs);
 }
 
-export function refreshSession() {
-  if (!refreshPromise) {
-    const url = isResidentMode() ? '/api/resident/auth/refresh' : '/api/auth/refresh';
-    refreshPromise = axios
-      .post(url, null, { withCredentials: true })
-      .then((res) => { accessToken = res.data.accessToken; return res.data; })
-      .finally(() => { refreshPromise = null; });
-  }
-  return refreshPromise;
-}
+export const refreshSession = singleFlight(() => {
+  const url = isResidentMode() ? '/api/resident/auth/refresh' : '/api/auth/refresh';
+  return axios
+    .post(url, null, { withCredentials: true })
+    .then((res) => { accessToken = res.data.accessToken; return res.data; });
+});
 
-api.interceptors.response.use(
-  (res) => res,
-  async (error) => {
-    const original = error.config;
-    const status = error.response?.status;
-    // A failed refresh must not trigger another refresh, on either portal.
-    const isAuthCall = original?.url?.startsWith('/auth/') || original?.url?.startsWith('/resident/auth/');
-    if (status === 401 && original && !original._retried && !isAuthCall) {
-      original._retried = true;
-      try {
-        await refreshSession();
-        return api(original);
-      } catch (e) {
-        accessToken = null;
-        onSessionExpired();
-      }
-    }
-    return Promise.reject(error);
-  }
-);
+attachSessionRefresh(api, {
+  refresh: refreshSession,
+  onExpired: () => {
+    accessToken = null;
+    onSessionExpired();
+  },
+});
 
-/** Extracts a friendly message (and field errors) from an API error. */
-export function errorMessage(error, fallback = 'Something went wrong. Please try again.') {
-  if (!error) return fallback;
-  if (error.friendly) return error.message;
-  if (error.response?.data?.message) return error.response.data.message;
-  if (error.code === 'ECONNABORTED') return 'The server took too long to respond.';
-  if (!error.response) return 'Cannot reach the server. Check your connection or that the backend is running.';
-  return fallback;
-}
-
-export function fieldErrors(error) {
-  return error?.response?.data?.fieldErrors || {};
-}
+export { errorMessage, fieldErrors };
 
 /** Downloads a binary/CSV endpoint using the authenticated client. */
 export async function downloadFile(url, params, filename) {
