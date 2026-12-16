@@ -7,6 +7,12 @@
 
 .rf-dialog .rf-section { border: 1px solid var(--hh-border); border-radius: 12px; padding: .7rem .9rem .2rem; margin-bottom: .6rem; }
 .rf-dialog .rf-title { display: flex; align-items: center; gap: .6rem; font-size: .98rem; font-weight: 600; margin-bottom: .45rem; }
+/* A section's own control sits on the title row, at the right. */
+.rf-dialog .rf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
+.rf-dialog .rf-action { margin-left: auto; margin-bottom: .45rem; }
+.rf-dialog .rf-action .mb-3 { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: .5rem; margin-bottom: 0 !important; }
+.rf-dialog .rf-action .form-label { margin-bottom: 0; }
+.rf-dialog .rf-action select.form-select { width: 260px; max-width: 100%; }
 .rf-dialog .rf-icon { display: inline-flex; width: 1.5rem; justify-content: center; color: var(--hh-primary); font-size: 1.25rem; }
 .rf-dialog .rf-whatsapp .rf-icon { color: #16A34A; }
 

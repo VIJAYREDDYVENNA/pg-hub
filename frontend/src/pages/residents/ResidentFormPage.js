@@ -39,10 +39,13 @@ export const toResidentRequest = (v) => {
   return body;
 };
 
-function Section({ title, icon, children, className = '', bodyClass = 'row g-0 gx-2 gx-md-3' }) {
+function Section({ title, icon, children, className = '', bodyClass = 'row g-0 gx-2 gx-md-3', action }) {
   return (
     <section className={`rf-section ${className}`}>
-      <h2 className="rf-title"><span className="rf-icon" aria-hidden="true">{icon}</span>{title}</h2>
+      <div className="rf-head">
+        <h2 className="rf-title"><span className="rf-icon" aria-hidden="true">{icon}</span>{title}</h2>
+        {action && <div className="rf-action">{action}</div>}
+      </div>
       <div className={`rf-body ${bodyClass}`}>{children}</div>
     </section>
   );
@@ -230,14 +233,10 @@ export default function ResidentFormPage() {
         </Section>
 
         {/* The hostel is chosen here, next to its beds. Editing has no bed to pick, only the hostel. */}
-        <Section title={assigning ? 'Available Bed Details' : 'Hostel'} icon={<LuBedDouble />} className="rf-beds" bodyClass="">
-          <div className="row">
-            <div className="col-md-4">
-              <FormField label="Hostel" name="hostelId" as="select" options={hostelOptions} register={register} errors={errors}
-                disabled={admitted} help={admitted ? 'Use a bed transfer to move an admitted resident.' : undefined}
-                rules={{ required: 'Select a hostel' }} />
-            </div>
-          </div>
+        <Section title={assigning ? 'Available Bed Details' : 'Hostel'} icon={<LuBedDouble />} className="rf-beds" bodyClass=""
+          action={<FormField label="Hostel" name="hostelId" as="select" options={hostelOptions} register={register} errors={errors}
+            disabled={admitted} help={admitted ? 'Use a bed transfer to move an admitted resident.' : undefined}
+            rules={{ required: 'Select a hostel' }} />}>
           {assigning && (
             <>
             <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} />
