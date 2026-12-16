@@ -36,6 +36,9 @@
       ],
       "expo-notifications"
     ],
-    "scheme": "hostelhub"
+    "scheme": "hostelhub",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }
