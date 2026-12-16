@@ -2,6 +2,7 @@ package com.hostelmanagement.notification.whatsapp;
 
 import com.hostelmanagement.common.ApiException;
 import com.hostelmanagement.common.AppClock;
+import com.hostelmanagement.common.scheduling.LockedJob;
 import com.hostelmanagement.common.PageRequests;
 import com.hostelmanagement.common.PageResponse;
 import com.hostelmanagement.common.audit.AuditService;
@@ -60,6 +61,7 @@ public class WhatsAppService {
     private final NamedParameterJdbcTemplate jdbc;
     private final AppProperties props;
     private final AppClock clock;
+    private final LockedJob lockedJob;
 
     /**
      * @param residentId when set, the resident's mobile and consent are used; otherwise {@code toPhone} must be given
@@ -255,11 +257,20 @@ public class WhatsAppService {
         return new int[]{sent, skipped};
     }
 
-    /** Retries temporary failures with exponential back-off. */
     @Scheduled(fixedDelay = 120_000, initialDelay = 60_000)
+    public void retryJob() {
+        lockedJob.runInTransaction("whatsapp-retry", this::retryFailed);
+    }
+
+    /** Retries temporary failures with exponential back-off. */
     @Transactional
     public void retryFailed() {
         for (WhatsAppMessage m : repository.dueForRetry(Instant.now())) {
+            if (isSettledReminder(m)) {
+                m.setNextAttemptAt(null);
+                m.setErrorMessage("Not retried: the invoice no longer has a balance");
+                continue;
+            }
             NotificationTemplate template = templateOrNull(m.getOwnerId(), m.getTemplateCode());
             boolean useTemplate = template != null && m.getTemplateParams() != null && template.getProviderTemplate() != null;
             attempt(m, new WhatsAppProvider.OutboundMessage(m.getToPhone(), m.getBody(),
@@ -268,6 +279,19 @@ public class WhatsAppService {
                     useTemplate ? List.of(m.getTemplateParams().split(PARAM_SEP, -1)) : List.of(),
                     m.getTemplateCode()));
         }
+    }
+
+    /** A reminder for an invoice that has been paid, waived or cancelled since it first failed. */
+    private boolean isSettledReminder(WhatsAppMessage m) {
+        if (!"INVOICE".equals(m.getRelatedType()) || m.getRelatedId() == null
+                || !List.of("RENT_REMINDER", "OVERDUE_NOTICE").contains(m.getTemplateCode())) {
+            return false;
+        }
+        Integer open = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM invoices WHERE id = :id
+                AND status IN ('PENDING','PARTIALLY_PAID','OVERDUE') AND total_amount > amount_paid""",
+                new MapSqlParameterSource("id", m.getRelatedId()), Integer.class);
+        return open == null || open == 0;
     }
 
     /**

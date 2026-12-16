@@ -7,6 +7,7 @@ import com.hostelmanagement.bed.Bed;
 import com.hostelmanagement.bed.BedRepository;
 import com.hostelmanagement.common.ApiException;
 import com.hostelmanagement.common.AppClock;
+import com.hostelmanagement.common.scheduling.LockedJob;
 import com.hostelmanagement.common.BedLocationQueries;
 import com.hostelmanagement.common.BedLocationQueries.BedLocation;
 import com.hostelmanagement.common.Money;
@@ -53,6 +54,7 @@ public class BookingService {
     private final HostelAccessService hostelAccess;
     private final AuditService auditService;
     private final AppClock clock;
+    private final LockedJob lockedJob;
 
     public record BookingRequest(@NotNull Long bedId, Long enquiryId,
                                  @NotBlank @Size(max = 150) String guestName,
@@ -165,6 +167,10 @@ public class BookingService {
 
     /** Releases reservations whose hold period has passed. Runs daily at 00:30 business time. */
     @Scheduled(cron = "0 30 0 * * *", zone = "${app.time-zone:Asia/Kolkata}")
+    public void expireReservationsJob() {
+        lockedJob.runInTransaction("booking-expiry", this::expireReservations);
+    }
+
     @Transactional
     public void expireReservations() {
         var expired = repository.findByStatusAndHoldUntilBefore("RESERVED", clock.today());

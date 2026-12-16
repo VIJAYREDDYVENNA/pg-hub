@@ -3,6 +3,7 @@ package com.hostelmanagement.payments;
 import com.hostelmanagement.admission.Admission;
 import com.hostelmanagement.admission.AdmissionRepository;
 import com.hostelmanagement.common.AppClock;
+import com.hostelmanagement.common.scheduling.LockedJob;
 import com.hostelmanagement.common.Money;
 import com.hostelmanagement.hostel.HostelRepository;
 import com.hostelmanagement.owner.OwnerSettingsService;
@@ -28,11 +29,11 @@ public class BillingScheduler {
     private final InvoiceService invoiceService;
     private final OwnerSettingsService settingsService;
     private final AppClock clock;
+    private final LockedJob lockedJob;
 
     @Scheduled(cron = "0 15 1 * * *", zone = "${app.time-zone:Asia/Kolkata}")
-    @Transactional
     public void nightly() {
-        runBilling();
+        lockedJob.runInTransaction("billing", this::runBilling);
     }
 
     @Transactional

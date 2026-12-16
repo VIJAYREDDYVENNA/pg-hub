@@ -1,6 +1,7 @@
 package com.hostelmanagement.notification;
 
 import com.hostelmanagement.common.AppClock;
+import com.hostelmanagement.common.scheduling.LockedJob;
 import com.hostelmanagement.owner.OwnerSettingsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,11 +30,11 @@ public class ReminderScheduler {
     private final NotificationService notifications;
     private final OwnerSettingsService settingsService;
     private final AppClock clock;
+    private final LockedJob lockedJob;
 
     @Scheduled(cron = "0 0 8 * * *", zone = "${app.time-zone:Asia/Kolkata}")
-    @Transactional
     public void daily() {
-        runReminders();
+        lockedJob.runInTransaction("staff-reminders", this::runReminders);
     }
 
     @Transactional

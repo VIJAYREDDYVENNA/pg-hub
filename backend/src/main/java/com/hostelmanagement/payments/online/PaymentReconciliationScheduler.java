@@ -1,6 +1,7 @@
 package com.hostelmanagement.payments.online;
 
 import com.hostelmanagement.common.AppClock;
+import com.hostelmanagement.common.scheduling.LockedJob;
 import com.hostelmanagement.payments.gateway.PaymentGatewayService;
 import com.hostelmanagement.payments.online.PaymentAttempt.Status;
 import lombok.RequiredArgsConstructor;
@@ -29,10 +30,11 @@ public class PaymentReconciliationScheduler {
     private final OnlinePaymentService service;
     private final PaymentGatewayService gateway;
     private final AppClock clock;
+    private final LockedJob lockedJob;
 
     @Scheduled(fixedDelayString = "${app.payment.reconcile-interval-ms:300000}", initialDelay = 60_000)
     public void run() {
-        reconcileOpenAttempts();
+        lockedJob.run("payment-reconciliation", this::reconcileOpenAttempts);
     }
 
     /** @return number of attempts whose state changed to a final outcome. */
