@@ -1,5 +1,5 @@
 import {
-  nextRoomNumber, buildRooms, buildRoomsFromGroups, suggestStartNumber, pricingFromRooms,
+  nextRoomNumber, buildRooms, typeForBeds, suggestStartNumber, pricingFromRooms,
 } from './BulkRoomsModal';
 
 describe('nextRoomNumber', () => {
@@ -122,39 +122,10 @@ describe('pricingFromRooms', () => {
   });
 });
 
-describe('buildRoomsFromGroups', () => {
-  const groups = [
-    { roomType: 'Double', totalBeds: 2, count: 4, monthlyRentPerBed: '12000', securityDeposit: '5000' },
-    { roomType: 'Triple', totalBeds: 3, count: 2, monthlyRentPerBed: '10500', securityDeposit: '4000' },
-  ];
-
-  test('numbering runs straight through the sharing types', () => {
-    const rooms = buildRoomsFromGroups(groups, '201');
-    expect(rooms.map((r) => r.roomNumber)).toEqual(['201', '202', '203', '204', '205', '206']);
-  });
-
-  test('each room keeps its own type, size and pricing', () => {
-    const rooms = buildRoomsFromGroups(groups, '201');
-    expect(rooms[3]).toMatchObject({
-      roomType: 'Double', totalBeds: 2, monthlyRentPerBed: '12000', securityDeposit: '5000',
-    });
-    expect(rooms[4]).toMatchObject({
-      roomType: 'Triple', totalBeds: 3, monthlyRentPerBed: '10500', securityDeposit: '4000',
-    });
-  });
-
-  test('a row with no rooms asked for contributes nothing', () => {
-    const rooms = buildRoomsFromGroups([
-      { ...groups[0], count: 0 },
-      { ...groups[1], count: '' },
-      { roomType: 'Single', totalBeds: 1, count: 2, monthlyRentPerBed: '9000', securityDeposit: '0' },
-    ], '101');
-    expect(rooms.map((r) => r.roomNumber)).toEqual(['101', '102']);
-    expect(rooms[0].roomType).toBe('Single');
-  });
-
-  test('no rows at all produces no rooms', () => {
-    expect(buildRoomsFromGroups([], '101')).toEqual([]);
-    expect(buildRoomsFromGroups(undefined, '101')).toEqual([]);
+describe('typeForBeds', () => {
+  test('names the sharing from the bed count', () => {
+    expect(typeForBeds(1)).toBe('Single');
+    expect(typeForBeds(4)).toBe('Four sharing');
+    expect(typeForBeds(9)).toBe('Dormitory');
   });
 });

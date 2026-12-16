@@ -36,7 +36,7 @@ export default function Admit() {
   const choose = (beds: any[], id: number) => {
     const bed = beds.find((b) => b.id === id);
     setBedId(id);
-    setRent(String(bed?.rent ?? ''));
+    setRent(Number(bed?.rent) > 0 ? String(bed.rent) : '');
     setDeposit(String(bed?.deposit ?? ''));
   };
 

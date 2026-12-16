@@ -79,7 +79,8 @@ export default function AdmitModal({ resident, onClose, onDone }) {
   // Rent and deposit start from the chosen bed; staff can still change them
   useEffect(() => {
     if (!bed || !room) return;
-    setValue('monthlyRent', String(bed.rent ?? room.monthlyRentPerBed ?? ''));
+    const rent = bed.rent ?? room.monthlyRentPerBed;
+    setValue('monthlyRent', Number(rent) > 0 ? String(rent) : '');
     setValue('securityDeposit', String(room.securityDeposit ?? ''));
   }, [bed?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
