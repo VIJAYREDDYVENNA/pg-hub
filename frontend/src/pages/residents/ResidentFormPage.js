@@ -2,6 +2,8 @@ import { EMAIL, OPT_PHONE, PHONE } from '@hostelhub/shared/validation';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import { LuBedDouble } from 'react-icons/lu';
+import './ResidentForm.css';
 import Modal from '../../components/common/Modal';
 import FormField, { applyServerErrors } from '../../components/common/FormField';
 import { ErrorState, LoadingState } from '../../components/common/States';
@@ -37,11 +39,11 @@ export const toResidentRequest = (v) => {
   return body;
 };
 
-function Section({ title, icon, children }) {
+function Section({ title, icon, children, className = '', bodyClass = 'row g-0 gx-2 gx-md-3' }) {
   return (
-    <section className="hh-card mb-3">
-      <h2 className="hh-card-title mb-3"><Icon className={`bi ${icon} me-2 text-primary-hh`} aria-hidden="true" />{title}</h2>
-      <div className="row g-0 gx-md-3">{children}</div>
+    <section className={`rf-section ${className}`}>
+      <h2 className="rf-title"><span className="rf-icon" aria-hidden="true">{icon}</span>{title}</h2>
+      <div className={`rf-body ${bodyClass}`}>{children}</div>
     </section>
   );
 }
@@ -151,7 +153,7 @@ export default function ResidentFormPage() {
 
   const title = isEdit ? `Edit ${profile?.fullName || 'resident'}` : 'Add resident';
   const dialog = (children, footer, heading = title) => (
-    <Modal show persistent size="xl" title={heading} onClose={close} footer={footer}>{children}</Modal>
+    <Modal show persistent size="xl" className="rf-dialog" title={heading} onClose={close} footer={footer}>{children}</Modal>
   );
 
   if (loading) return dialog(<LoadingState label="Loading resident…" />);
@@ -180,69 +182,62 @@ export default function ResidentFormPage() {
       <form id="resident-form" onSubmit={handleSubmit(submit)} noValidate>
         {formError && <div className="alert alert-danger" role="alert">{formError}</div>}
 
-        <Section title="Personal details" icon="bi-person">
-          <div className="col-md-8"><FormField label="Full name" name="fullName" register={register} errors={errors} autoComplete="name"
+        <Section title="Personal & Contact Details" icon={<Icon className="bi bi-person" />}>
+          <div className="col-md-8"><FormField label="Full name" name="fullName" register={register} errors={errors} autoComplete="name" placeholder="Enter full name"
             rules={{ required: 'Enter the full name', maxLength: { value: 150, message: 'Max 150 characters' } }} /></div>
           <div className="col-md-4"><FormField label="Hostel" name="hostelId" as="select" options={hostelOptions} register={register} errors={errors}
             disabled={admitted} help={admitted ? 'Use a bed transfer to move an admitted resident.' : undefined}
             rules={{ required: 'Select a hostel' }} /></div>
+
           <div className="col-6 col-md-4"><FormField label="Date of birth" name="dateOfBirth" type="date" max={today()} register={register} errors={errors} /></div>
           <div className="col-6 col-md-4"><FormField label="Gender" name="gender" as="select" options={withCurrent(GENDERS, profile?.gender)} register={register} errors={errors} /></div>
           <div className="col-md-4"><FormField label="Occupation" name="occupation" register={register} errors={errors} placeholder="Student, IT professional…"
             rules={{ maxLength: { value: 100, message: 'Max 100 characters' } }} /></div>
-        </Section>
 
-        <Section title="Contact" icon="bi-telephone">
-          <div className="col-md-6"><FormField label="Mobile" name="mobile" type="tel" inputMode="tel" autoComplete="tel" register={register} errors={errors}
+          <div className="col-md-4"><FormField label="Mobile" name="mobile" type="tel" inputMode="tel" autoComplete="tel" register={register} errors={errors} placeholder="Enter mobile number"
             rules={{ required: 'Enter the mobile number', pattern: PHONE }} /></div>
-          <div className="col-md-6"><FormField label="Alternate mobile" name="alternateMobile" type="tel" inputMode="tel" register={register} errors={errors}
+          <div className="col-md-4"><FormField label="Alternate mobile" name="alternateMobile" type="tel" inputMode="tel" register={register} errors={errors} placeholder="Enter alternate number"
             rules={{ pattern: OPT_PHONE }} /></div>
-          <div className="col-md-6"><FormField label="Email" name="email" type="email" autoComplete="email" register={register} errors={errors}
+          <div className="col-md-4"><FormField label="Email" name="email" type="email" autoComplete="email" register={register} errors={errors} placeholder="Enter email address"
             rules={{ pattern: EMAIL }} /></div>
-          <div className="col-12"><FormField label="Permanent address" name="address" as="textarea" register={register} errors={errors}
+
+          <div className="col-12"><FormField label="Permanent address" name="address" as="textarea" rows={2} register={register} errors={errors} placeholder="Enter permanent address"
             rules={{ maxLength: { value: 500, message: 'Max 500 characters' } }} /></div>
         </Section>
 
-        <Section title="Emergency contact & guardian" icon="bi-shield-plus">
-          <div className="col-md-6"><FormField label="Emergency contact name" name="emergencyContactName" register={register} errors={errors} /></div>
-          <div className="col-md-6"><FormField label="Emergency contact phone" name="emergencyContactPhone" type="tel" inputMode="tel" register={register} errors={errors}
-            rules={{ pattern: OPT_PHONE }} /></div>
-          <div className="col-md-4"><FormField label="Guardian name" name="guardianName" register={register} errors={errors} /></div>
-          <div className="col-md-4"><FormField label="Guardian phone" name="guardianPhone" type="tel" inputMode="tel" register={register} errors={errors}
-            rules={{ pattern: OPT_PHONE }} /></div>
-          <div className="col-md-4"><FormField label="Relation" name="guardianRelation" register={register} errors={errors} placeholder="Father, Mother…" /></div>
+        <Section title="Emergency contact & guardian" icon={<Icon className="bi bi-shield-check" />} bodyClass="rf-five">
+          <FormField label="Emergency contact name" name="emergencyContactName" register={register} errors={errors} placeholder="Enter name" />
+          <FormField label="Emergency contact phone" name="emergencyContactPhone" type="tel" inputMode="tel" register={register} errors={errors} placeholder="Enter phone number"
+            rules={{ pattern: OPT_PHONE }} />
+          <FormField label="Guardian name" name="guardianName" register={register} errors={errors} placeholder="Enter guardian name" />
+          <FormField label="Guardian phone" name="guardianPhone" type="tel" inputMode="tel" register={register} errors={errors} placeholder="Enter phone number"
+            rules={{ pattern: OPT_PHONE }} />
+          <FormField label="Relation" name="guardianRelation" register={register} errors={errors} placeholder="Father, Mother…" />
         </Section>
 
-        <Section title="ID document" icon="bi-person-vcard">
+        <Section title="ID document" icon={<Icon className="bi bi-person-vcard" />}>
           <div className="col-md-6"><FormField label="Document type" name="idDocumentType" as="select" options={withCurrent(ID_TYPES, profile?.idDocumentType)} register={register} errors={errors} /></div>
-          <div className="col-md-6"><FormField label="Document number" name="idDocumentNumber" register={register} errors={errors}
-            rules={{ maxLength: { value: 60, message: 'Max 60 characters' } }} help="Upload scans from the resident's profile after saving." /></div>
+          <div className="col-md-6"><FormField label="Document number" name="idDocumentNumber" register={register} errors={errors} placeholder="Enter document number"
+            rules={{ maxLength: { value: 60, message: 'Max 60 characters' } }} /></div>
         </Section>
 
-        <section className="hh-card mb-3">
-          <h2 className="hh-card-title mb-3"><Icon className="bi bi-whatsapp me-2 text-success" aria-hidden="true" />WhatsApp messages</h2>
-          <div className="form-check">
-            <input className="form-check-input" type="checkbox" id="f-whatsappOptIn" {...register('whatsappOptIn')} />
-            <label className="form-check-label" htmlFor="f-whatsappOptIn">
-              The resident agrees to receive WhatsApp messages from the hostel (admission confirmation, rent reminders, receipts and announcements).
-            </label>
+        <Section title="WhatsApp & Notes" icon={<Icon className="bi bi-whatsapp" />} className="rf-whatsapp">
+          <div className="col-md-6">
+            <div className="form-check">
+              <input className="form-check-input" type="checkbox" id="f-whatsappOptIn" {...register('whatsappOptIn')} />
+              <label className="form-check-label" htmlFor="f-whatsappOptIn">The resident agrees to receive WhatsApp messages from the hostel.</label>
+            </div>
+            <div className="form-text mb-2">Tick only with their consent. They can opt out at any time.</div>
           </div>
-          <div className="form-text">Only tick this if the resident has given consent. They can opt out at any time; messages are never sent without consent.</div>
-          <div className="mt-3">
-            <FormField label="Notes" name="notes" as="textarea" register={register} errors={errors}
-              rules={{ maxLength: { value: 1000, message: 'Max 1000 characters' } }} />
-          </div>
-        </section>
+          <div className="col-md-6"><FormField label="Notes" name="notes" as="textarea" rows={1} register={register} errors={errors} placeholder="Add any additional notes…"
+            rules={{ maxLength: { value: 1000, message: 'Max 1000 characters' } }} /></div>
+        </Section>
 
         {assigning && (
-          <section className="hh-card mb-3">
-            <h2 className="hh-card-title mb-3"><Icon className="bi bi-door-open me-2 text-primary-hh" aria-hidden="true" />Room and bed</h2>
-            {/* A large hostel has many rooms: scroll them here rather than pushing the rest of the form away. */}
-            <div className="px-1" style={{ maxHeight: 320, overflowY: 'auto', overflowX: 'hidden' }}>
-              <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} />
-            </div>
+          <Section title="Available Bed Details" icon={<LuBedDouble />} className="rf-beds" bodyClass="">
+            <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} />
             {bed ? (
-              <div className="row g-2 mt-2">
+              <div className="row g-2 mt-1">
                 <div className="col-12"><strong>{bed.room.title}, bed {bed.label}</strong></div>
                 <div className="col-6 col-md-3">
                   <label className="form-label" htmlFor="new-rent">Monthly rent (₹)</label>
@@ -253,8 +248,8 @@ export default function ResidentFormPage() {
                   <input id="new-deposit" className="form-control" inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} />
                 </div>
               </div>
-            ) : <div className="form-text">Choose a bed to assign it today. Leave this empty to assign one later.</div>}
-          </section>
+            ) : <div className="form-text">Optional: leave unselected to assign a bed later.</div>}
+          </Section>
         )}
       </form>,
     <>

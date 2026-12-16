@@ -4,7 +4,7 @@ import Icon from './Icon';
 
 /** Accessible modal dialog (Bootstrap styles, React-controlled). */
 // persistent: only the close button closes it, so a half-filled form is not lost to a stray click.
-export default function Modal({ show, title, onClose, children, footer, size = '', scrollable = true, persistent = false }) {
+export default function Modal({ show, title, onClose, children, footer, size = '', scrollable = true, persistent = false, className = '' }) {
   const ref = useRef(null);
   // Held in a ref so that a new callback on each render does not move the focus again.
   const close = useRef(onClose);
@@ -22,7 +22,7 @@ export default function Modal({ show, title, onClose, children, footer, size = '
     <>
       <div className="modal fade show d-block" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
         onMouseDown={(e) => { if (e.target === e.currentTarget && !persistent) onClose?.(); }}>
-        <div className={`modal-dialog modal-dialog-centered ${scrollable ? 'modal-dialog-scrollable' : ''} ${size ? `modal-${size}` : ''} modal-fullscreen-sm-down`} ref={ref}>
+        <div className={`modal-dialog modal-dialog-centered ${scrollable ? 'modal-dialog-scrollable' : ''} ${size ? `modal-${size}` : ''} modal-fullscreen-sm-down ${className}`} ref={ref}>
           <div className="modal-content hh-modal">
             <div className="modal-header">
               <h5 className="modal-title">{title}</h5>

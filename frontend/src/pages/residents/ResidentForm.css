@@ -1,0 +1,39 @@
+/* Add / edit resident dialog. Everything is scoped to .rf-dialog so no other screen changes. */
+.rf-dialog .modal-header { padding: .8rem 1.25rem; }
+.rf-dialog .modal-body { padding: .75rem 1rem; overflow-x: hidden; }
+.rf-dialog .modal-footer { padding: .65rem 1.25rem; flex-direction: row; justify-content: flex-end; }
+.rf-dialog .modal-footer > .btn { flex: 0 0 auto; }
+.rf-dialog .modal-footer .btn-light { border: 1px solid var(--hh-border); }
+
+.rf-dialog .rf-section { border: 1px solid var(--hh-border); border-radius: 12px; padding: .7rem .9rem .2rem; margin-bottom: .6rem; }
+.rf-dialog .rf-title { display: flex; align-items: center; gap: .6rem; font-size: .98rem; font-weight: 600; margin-bottom: .45rem; }
+.rf-dialog .rf-icon { display: inline-flex; width: 1.5rem; justify-content: center; color: var(--hh-primary); font-size: 1.25rem; }
+.rf-dialog .rf-whatsapp .rf-icon { color: #16A34A; }
+
+.rf-dialog .mb-3 { margin-bottom: .55rem !important; }
+.rf-dialog .form-label { font-size: .76rem; font-weight: 500; margin-bottom: .15rem; }
+.rf-dialog input.form-control, .rf-dialog select.form-select { height: 36px; min-height: 36px; }
+.rf-dialog .form-control, .rf-dialog .form-select { font-size: .85rem; border-radius: 8px; padding-top: .35rem; padding-bottom: .35rem; }
+.rf-dialog .form-check-label { font-size: .85rem; }
+
+.rf-dialog .rf-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: .75rem; align-items: end; }
+
+.rf-dialog .rf-beds { padding-bottom: .7rem; background: color-mix(in srgb, var(--hh-primary) 3%, var(--hh-card)); }
+.rf-dialog .rf-rooms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+.rf-dialog .rf-room { border: 1px solid var(--hh-border); border-radius: 10px; padding: .55rem .7rem; background: var(--hh-card); }
+.rf-dialog .rf-bed { padding: .1rem .55rem; font-size: .75rem; }
+
+@media (min-width: 992px) {
+  .rf-dialog .rf-body { padding-left: 2.1rem; }
+  .rf-dialog .rf-whatsapp .rf-body > :first-child { border-right: 1px solid var(--hh-border); }
+}
+@media (max-width: 991.98px) {
+  .rf-dialog .rf-five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rf-dialog .rf-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px) {
+  .rf-dialog.modal-dialog { max-width: 100vw; margin: 0; }
+  .rf-dialog .rf-five { grid-template-columns: 1fr; }
+  .rf-dialog .rf-rooms { grid-template-columns: 1fr; }
+  .rf-dialog input.form-control, .rf-dialog select.form-select { height: 40px; }
+}
