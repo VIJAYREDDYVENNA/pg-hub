@@ -53,6 +53,7 @@ public class ResidentService {
     private final com.hostelmanagement.resident.portal.ResidentPortalAccessService portalAccess;
     private final NamedParameterJdbcTemplate jdbc;
     private final AppClock clock;
+    private final com.hostelmanagement.document.DocumentRequestRepository documentRequests;
 
     public Resident getEntity(Long id) {
         Resident r = repository.findById(id).orElseThrow(() -> ApiException.notFound("Resident"));
@@ -181,7 +182,7 @@ public class ResidentService {
                 throw ApiException.badRequest("Use a bed transfer to move an admitted resident to another hostel");
             }
             hostelAccess.checkHostel(req.hostelId());
-            r.setHostelId(req.hostelId());
+            moveToHostel(r, req.hostelId());
         }
         apply(r, req);
         // The mobile is the resident portal's login key, so a change has to move portal access with it
@@ -189,6 +190,13 @@ public class ResidentService {
         portalAccess.onMobileChanged(r);
         auditService.log("RESIDENT_UPDATED", "RESIDENT", id, r.getFullName());
         return r;
+    }
+
+    /** Moves a resident, and the document requests that staff scope by hostel, to another hostel. */
+    @Transactional
+    public void moveToHostel(Resident r, Long hostelId) {
+        r.setHostelId(hostelId);
+        documentRequests.moveToHostel(r.getId(), hostelId);
     }
 
     @Transactional

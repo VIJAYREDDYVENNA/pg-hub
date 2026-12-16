@@ -122,7 +122,7 @@ public class AdmissionService {
         alloc.setCreatedBy(user.userId());
         allocationRepository.saveAndFlush(alloc);
 
-        resident.setHostelId(room.getHostelId());
+        residentService.moveToHostel(resident, room.getHostelId());
         resident.setStatus("ACTIVE");
 
         if (req.bookingId() != null) {
@@ -215,7 +215,7 @@ public class AdmissionService {
         if (!a.getHostelId().equals(newRoom.getHostelId())) {
             a.setHostelId(newRoom.getHostelId());
             Resident resident = residentService.getEntity(a.getResidentId());
-            resident.setHostelId(newRoom.getHostelId());
+            residentService.moveToHostel(resident, newRoom.getHostelId());
         }
         if (req.newMonthlyRent() != null) {
             a.setMonthlyRent(Money.of(req.newMonthlyRent()));

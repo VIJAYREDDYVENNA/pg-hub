@@ -8,6 +8,7 @@ import com.hostelmanagement.security.HostelAccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -39,6 +40,7 @@ public class FileStorageService {
     private final FileAttachmentRepository repository;
     private final HostelAccessService hostelAccess;
     private final AppProperties props;
+    private final JdbcTemplate jdbc;
 
     public record FileDto(Long id, String originalName, String contentType, long sizeBytes, String category,
                           Instant createdAt, String url) {
@@ -144,8 +146,9 @@ public class FileStorageService {
         FileAttachment f = repository.findById(id)
                 .filter(x -> x.getOwnerId().equals(user.ownerId()))
                 .orElseThrow(() -> ApiException.notFound("File"));
-        if (f.getHostelId() != null) {
-            hostelAccess.checkEntity(f.getHostelId(), "File");
+        Long hostelId = scopeHostel(f);
+        if (hostelId != null) {
+            hostelAccess.checkEntity(hostelId, "File");
         }
         requireViewPermission(user, f.getEntityType());
         return f;
@@ -174,8 +177,23 @@ public class FileStorageService {
         requireViewPermission(CurrentUser.get(), entityType);
         return repository.findByOwnerIdAndEntityTypeAndEntityIdOrderByCreatedAtDesc(
                         CurrentUser.get().ownerId(), entityType, entityId).stream()
-                .filter(f -> f.getHostelId() == null || hostelAccess.canAccess(f.getHostelId()))
+                .filter(f -> {
+                    Long hostelId = scopeHostel(f);
+                    return hostelId == null || hostelAccess.canAccess(hostelId);
+                })
                 .map(FileDto::from).toList();
+    }
+
+    /**
+     * The hostel whose staff may see a file. A resident's documents follow the resident: after a transfer or a
+     * re-admission they belong to the new hostel, not to the one where they were uploaded.
+     */
+    private Long scopeHostel(FileAttachment f) {
+        if (!"RESIDENT".equals(f.getEntityType())) {
+            return f.getHostelId();
+        }
+        return jdbc.queryForList("SELECT hostel_id FROM residents WHERE id = ?", Long.class, f.getEntityId())
+                .stream().findFirst().orElse(f.getHostelId());
     }
 
     /** Looks a file up without a signed-in user; for callers that have already authorised access by other means. */

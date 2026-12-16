@@ -229,4 +229,31 @@ class AuditFixesTest extends PaymentIntegrationTestBase {
         assertEquals(200, send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .put("/api/payment-settings"), t.owner(), body).getResponse().getStatus(), "the owner");
     }
+
+    @Test
+    @DisplayName("B8: after a transfer across hostels, ID documents follow the resident")
+    void documentsFollowTheResident() throws Exception {
+        long bed = bed(room(t.hostelId(), floor(building(t.hostelId())), "803"), "A");
+        long admission = admit(t.residentId(), t.hostelId(), bed, null);
+        long newBed = bed(room(t.hostel2Id(), floor(building(t.hostel2Id())), "804"), "A");
+        AuthUser owner = t.owner();
+        AuthUser oldStaff = makeUser(t, "MANAGER", Set.of(Permissions.RESIDENT_VIEW), t.hostelId());
+        AuthUser newStaff = makeUser(t, "MANAGER", Set.of(Permissions.RESIDENT_VIEW), t.hostel2Id());
+        var png = new org.springframework.mock.web.MockMultipartFile("file", "id.png", "image/png",
+                new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 0});
+        var uploaded = body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .multipart("/api/residents/{id}/documents", t.residentId()).file(png).param("category", "AADHAAR").with(as(owner))).andReturn());
+        long file = uploaded.path("id").asLong();
+        jdbc.update("INSERT INTO document_requests (owner_id, hostel_id, resident_id, doc_type, label, status, created_at, updated_at) "
+                + "VALUES (?, ?, ?, 'AADHAAR', 'Aadhaar', 'REQUESTED', NOW(6), NOW(6))", t.ownerId(), t.hostelId(), t.residentId());
+        assertEquals(200, getAs(oldStaff, "/api/files/{id}", file).getResponse().getStatus(), uploaded.toString());
+
+        assertEquals(200, send(post("/api/admissions/{id}/transfer", admission), owner,
+                Map.of("newBedId", newBed, "transferDate", java.time.LocalDate.now().toString())).getResponse().getStatus());
+
+        assertEquals(200, getAs(newStaff, "/api/files/{id}", file).getResponse().getStatus(), "new hostel staff");
+        assertEquals(404, getAs(oldStaff, "/api/files/{id}", file).getResponse().getStatus(), "old hostel staff");
+        assertEquals(t.hostel2Id(), jdbc.queryForObject("SELECT hostel_id FROM document_requests WHERE resident_id = ?",
+                Long.class, t.residentId()), "document requests move too");
+    }
 }
