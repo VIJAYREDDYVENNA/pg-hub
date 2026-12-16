@@ -33,7 +33,8 @@ export function AuthShell({ children }) {
   );
 }
 
-const DEMO = [
+// Written as a conditional so the passwords are not even present in a production bundle
+const DEMO = process.env.NODE_ENV === 'production' ? [] : [
   { label: 'Super Admin', identifier: 'superadmin@hostelhub.dev', password: 'Admin@12345' },
   { label: 'Owner', identifier: 'owner@hostelhub.dev', password: 'Owner@123' },
   { label: 'Manager', identifier: 'manager@hostelhub.dev', password: 'Manager@123' },

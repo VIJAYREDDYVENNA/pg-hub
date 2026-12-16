@@ -6,7 +6,8 @@ import { errorMessage } from '../../services/apiClient';
 import { AuthShell } from '../auth/LoginPage';
 import Icon from '../../components/common/Icon';
 
-const DEV_ACCOUNTS = [
+// Written as a conditional so the passwords are not even present in a production bundle
+const DEV_ACCOUNTS = process.env.NODE_ENV === 'production' ? [] : [
   { label: 'Super Admin', email: 'superadmin@hostelhub.dev', password: 'Admin@12345' },
   { label: 'Owner', email: 'owner@hostelhub.dev', password: 'Owner@123', tenant: true },
   { label: 'Manager', email: 'manager@hostelhub.dev', password: 'Manager@123', tenant: true },

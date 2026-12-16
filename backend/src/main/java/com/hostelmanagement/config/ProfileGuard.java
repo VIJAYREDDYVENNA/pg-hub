@@ -3,9 +3,12 @@ package com.hostelmanagement.config;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -16,6 +19,8 @@ import java.util.Set;
 public class ProfileGuard {
 
     private static final Set<String> KNOWN = Set.of("dev", "prod", "test");
+    private static final Set<String> DEFAULT_PASSWORDS =
+            Set.of("Admin@12345", "Owner@123", "Manager@123", "root", "password", "admin", "changeme");
 
     private final Environment env;
     private final boolean residentDevLogin;
@@ -41,6 +46,49 @@ public class ProfileGuard {
             throw new IllegalStateException("app.resident-portal.dev-login must not be enabled under the prod "
                     + "profile: it signs in as any resident without a one-time code.");
         }
+        if (isProd()) {
+            verifyProduction();
+        }
+    }
+
+    /** Refuses every development stand-in under prod, naming all of them at once (settings, never values). */
+    private void verifyProduction() {
+        List<String> problems = new ArrayList<>();
+        if (env.acceptsProfiles(Profiles.of("dev", "test"))) {
+            problems.add("SPRING_PROFILES_ACTIVE must be prod alone");
+        }
+        if (!"META".equalsIgnoreCase(value("app.whatsapp.mode"))) {
+            problems.add("WHATSAPP_MODE must be META (mock mode sends nothing)");
+        }
+        if ("mock".equalsIgnoreCase(value("app.payment.provider")) || value("app.payment.provider").isBlank()) {
+            problems.add("PAYMENT_PROVIDER must not be mock");
+        }
+        if (isLocal(value("app.frontend-base-url"))) {
+            problems.add("FRONTEND_BASE_URL must be the public address, not localhost");
+        }
+        if (isLocal(value("app.cors.allowed-origins"))) {
+            problems.add("CORS_ALLOWED_ORIGINS must not contain localhost");
+        }
+        if (DEFAULT_PASSWORDS.contains(value("app.super-admin.password"))) {
+            problems.add("SUPER_ADMIN_PASSWORD is a published development password");
+        }
+        if (DEFAULT_PASSWORDS.contains(value("spring.datasource.password"))) {
+            problems.add("DB_PASSWORD is a default password");
+        }
+        if (value("app.security.data-key").isBlank()) {
+            problems.add("DATA_ENCRYPTION_KEY is missing");
+        }
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("Refusing to start under the prod profile: " + String.join("; ", problems));
+        }
+    }
+
+    private String value(String key) {
+        return env.getProperty(key, "").trim();
+    }
+
+    private static boolean isLocal(String url) {
+        return url.isBlank() || url.contains("localhost") || url.contains("127.0.0.1");
     }
 
     private boolean isProd() {

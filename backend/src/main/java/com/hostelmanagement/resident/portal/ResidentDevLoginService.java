@@ -75,7 +75,9 @@ public class ResidentDevLoginService {
     }
 
     private void requireEnabled() {
-        if (environment.acceptsProfiles(Profiles.of("prod")) || !props.residentPortal().devLogin()) {
+        // Only where it is meant to be used (dev, and the automated tests), whatever the switch says
+        if (environment.acceptsProfiles(Profiles.of("prod")) || !environment.acceptsProfiles(Profiles.of("dev", "test"))
+                || !props.residentPortal().devLogin()) {
             // Reported as missing rather than forbidden: when it is off, it does not exist.
             throw ApiException.notFound("Endpoint");
         }

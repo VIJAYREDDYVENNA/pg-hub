@@ -52,7 +52,8 @@ module.exports = (env, argv) => {
       publicPath: '/',
       clean: true,
     },
-    devtool: prod ? 'source-map' : 'eval-cheap-module-source-map',
+    // No source maps in production: they publish the whole source, development conveniences included
+    devtool: prod ? false : 'eval-cheap-module-source-map',
     resolve: { extensions: ['.js', '.jsx'] },
     module: {
       rules: [
