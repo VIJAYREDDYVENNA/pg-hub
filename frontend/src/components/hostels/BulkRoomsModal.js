@@ -98,10 +98,10 @@ function moneyText(value) {
 }
 
 /**
- * What the floor already charges, read off the rooms on it: the newest room of each sharing type
- * gives that type's rent, deposit and size, and the type with the most rooms is the one a new batch
- * most likely continues. A floor of eight doubles at 12,000 therefore opens the dialog already
- * filled in, instead of asking for a price the hostel has clearly already settled on.
+ * What a set of rooms already charges: the newest room of each sharing type gives that type's rent,
+ * deposit and size, and the type with the most rooms is the one a new batch most likely continues.
+ * A floor of eight doubles at 12,000 therefore opens the dialog already filled in, instead of asking
+ * for a price the hostel has clearly already settled on.
  */
 export function pricingFromRooms(existingRooms) {
   const byType = {};
@@ -121,6 +121,21 @@ export function pricingFromRooms(existingRooms) {
     if (!commonType || byType[key].count > byType[commonType.toLowerCase()].count) commonType = roomType;
   });
   return { byType, commonType };
+}
+
+/**
+ * Prices a new batch from the floor first and from the rest of the hostel second. A brand new 3rd
+ * floor has nothing of its own to copy, but the doubles on the 1st and 2nd floors are almost always
+ * the price it wants, so picking a sharing type can fill the rent and deposit instead of leaving the
+ * owner to retype what the hostel has clearly already settled on. Where both know a type the floor's
+ * own rooms win, since a wing is sometimes priced apart from the rest of the building.
+ */
+export function mergePricing(floorBook, hostelBook) {
+  return {
+    byType: { ...(hostelBook?.byType || {}), ...(floorBook?.byType || {}) },
+    commonType: floorBook?.commonType || hostelBook?.commonType || null,
+    fromFloor: !!floorBook?.commonType,
+  };
 }
 
 /** Rows need a stable key of their own: two rows can hold the same room type. */
@@ -162,7 +177,9 @@ function unusedRoomType(groups) {
  * each with its own rent - then correct the generated grid and save the lot together. The backend
  * creates them in a single transaction, so a clash on the last room leaves none of them behind.
  */
-export default function BulkRoomsModal({ show, floorId, floorName, existingRooms, floorLevel, onClose, onSaved }) {
+export default function BulkRoomsModal({
+  show, floorId, floorName, existingRooms, hostelRooms, floorLevel, onClose, onSaved,
+}) {
   const { notify } = useToast();
   const [step, setStep] = useState('plan');
   const [start, setStart] = useState('101');
@@ -177,7 +194,7 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
 
   useEffect(() => {
     if (!show) return;
-    const book = pricingFromRooms(existingRooms);
+    const book = mergePricing(pricingFromRooms(existingRooms), pricingFromRooms(hostelRooms));
     setStep('plan');
     setStart(suggestStartNumber(existingRooms, floorLevel));
     setPriceBook(book);
@@ -360,7 +377,9 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
               Rooms by sharing type
               {priceBook.commonType && (
                 <span className="text-muted small fw-normal ms-2">
-                  Priced from the rooms already on this floor.
+                  {priceBook.fromFloor
+                    ? 'Priced from the rooms already on this floor.'
+                    : 'Priced from rooms of the same sharing type elsewhere in this hostel.'}
                 </span>
               )}
             </span>

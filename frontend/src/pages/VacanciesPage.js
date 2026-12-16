@@ -9,7 +9,7 @@ import Pagination from '../components/common/Pagination';
 import useApi from '../hooks/useApi';
 import { useHostels } from '../context/HostelContext';
 import { dashboardApi } from '../services/endpoints';
-import { addDays, date, number, telLink, today, whatsappLink } from '../utils/format';
+import { addDays, date, number, placeLine, telLink, today, whatsappLink } from '../utils/format';
 import Icon from '../components/common/Icon';
 import LeavingRequestsPanel from '../components/vacancies/LeavingRequestsPanel';
 
@@ -209,7 +209,7 @@ export default function VacanciesPage() {
                             <div className="d-flex justify-content-between align-items-start gap-2">
                               <div className="min-w-0">
                                 <Link to={`/rooms?roomId=${v.roomId}`} className="hh-cell-primary">Room {v.roomNumber} · Bed {v.bedLabel}</Link>
-                                <span className="hh-cell-sub">{v.hostelName} · {v.buildingName} · {v.floorName}</span>
+                                <span className="hh-cell-sub">{placeLine(v.hostelName, v.buildingName, v.floorName)}</span>
                               </div>
                               <Remaining v={v} />
                             </div>

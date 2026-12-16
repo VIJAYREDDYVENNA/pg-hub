@@ -19,6 +19,17 @@ export const addDays = (n, from) => dayjs(from || undefined).add(n, 'day').forma
 export const label = (s) => (s ? String(s).replace(/_/g, ' ').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : '');
 export const percent = (v) => (v === null || v === undefined ? '—' : `${Number(v).toFixed(Number(v) % 1 === 0 ? 0 : 1)}%`);
 
+/**
+ * Joins the parts of a place into one line, dropping blanks and any part that only repeats the one
+ * before it. A hostel and its only building are often given the same name, and "Harini Mens PG ·
+ * Harini Mens PG · 1st Floor" reads like a mistake; saying it once does not lose anything.
+ */
+export const placeLine = (...parts) => parts
+  .map((p) => String(p ?? '').trim())
+  .filter(Boolean)
+  .reduce((out, p) => (out[out.length - 1]?.toLowerCase() === p.toLowerCase() ? out : [...out, p]), [])
+  .join(' · ');
+
 /** wa.me link to open a chat in the user's own WhatsApp app (no message is sent by the system). */
 export const whatsappLink = (mobile, text = '') => {
   const digits = String(mobile || '').replace(/\D/g, '');

@@ -76,6 +76,11 @@ export default function HostelSetupPage() {
   const saved = () => { setDialog(null); refresh(); };
 
   const allFloors = useMemo(() => (structure || []).flatMap((b) => b.floors.map((f) => ({ id: f.id, label: `${b.name} · ${f.name}` }))), [structure]);
+  // Every room in the hostel, so a new floor can be priced from the sharing types the rest of it
+  // already charges for.
+  const allRooms = useMemo(
+    () => (structure || []).flatMap((b) => (b.floors || []).flatMap((f) => f.rooms || [])), [structure],
+  );
 
   const doDelete = async () => {
     const { kind, item } = confirm;
@@ -218,7 +223,7 @@ export default function HostelSetupPage() {
         floor={dialog?.floor || null} nextLevel={dialog?.nextLevel ?? 0} onClose={closeDialog} onSaved={saved} />
       <RoomModal show={dialog?.type === 'room'} floorId={dialog?.floorId} floors={allFloors} room={dialog?.room || null} onClose={closeDialog} onSaved={saved} />
       <BulkRoomsModal show={dialog?.type === 'rooms'} floorId={dialog?.floorId} floorName={dialog?.floorName}
-        existingRooms={dialog?.floorRooms} floorLevel={dialog?.floorLevel}
+        existingRooms={dialog?.floorRooms} hostelRooms={allRooms} floorLevel={dialog?.floorLevel}
         onClose={closeDialog} onSaved={saved} />
       {bedsRoomId && <RoomBedsModal roomId={bedsRoomId} canManage={canRoom} onClose={() => setBedsRoomId(null)} onChanged={refresh} />}
       <ConfirmDialog show={!!confirm} variant="danger" confirmLabel="Delete"

@@ -5,9 +5,10 @@ import { EmptyState } from '../common/States';
 import CheckoutDialog from './CheckoutDialog';
 import PortalAccessCard from './PortalAccessCard';
 import { EditAdmissionModal, TransferModal } from './AdmissionDialogs';
+import AdmitModal from './AdmitModal';
 import { ADMISSION_STATUS } from './ResidentBits';
 import { useAuth } from '../../context/AuthContext';
-import { date, label, money, today } from '../../utils/format';
+import { date, label, money, placeLine, today } from '../../utils/format';
 import Icon from '../common/Icon';
 
 const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
@@ -24,7 +25,7 @@ function AllocationTable({ allocations }) {
             <tr key={al.id}>
               <td>
                 <div className="fw-semibold">Room {al.roomNumber} · Bed {al.bedLabel}</div>
-                <div className="small text-muted-hh">{al.hostelName} · {al.buildingName} · {al.floorName}</div>
+                <div className="small text-muted-hh">{placeLine(al.hostelName, al.buildingName, al.floorName)}</div>
               </td>
               <td className="text-nowrap">{date(al.startDate)}</td>
               <td className="text-nowrap">{al.endDate ? date(al.endDate) : <span className="badge hh-badge hh-badge-success"><Icon className="bi bi-house-check me-1" />Current</span>}</td>
@@ -43,6 +44,7 @@ export default function StayTab({ profile, onChanged }) {
   const [editing, setEditing] = useState(null);
   const [transferring, setTransferring] = useState(null);
   const [checkout, setCheckout] = useState(null);
+  const [admitting, setAdmitting] = useState(false);
   const a = profile.currentAdmission;
   const bed = a?.currentBed;
   const canManage = can('RESIDENT_MANAGE');
@@ -73,7 +75,7 @@ export default function StayTab({ profile, onChanged }) {
         {a ? (
           <dl className="hh-kv">
             <dt>Bed</dt>
-            <dd>{bed ? <><strong>Room {bed.roomNumber} · Bed {bed.bedLabel}</strong><div className="small text-muted-hh">{bed.hostelName} · {bed.buildingName} · {bed.floorName} (since {date(bed.startDate)})</div></> : '—'}</dd>
+            <dd>{bed ? <><strong>Room {bed.roomNumber} · Bed {bed.bedLabel}</strong><div className="small text-muted-hh">{placeLine(bed.hostelName, bed.buildingName, bed.floorName)} (since {date(bed.startDate)})</div></> : '—'}</dd>
             <dt>Admitted on</dt><dd>{date(a.admissionDate)}</dd>
             <dt>Expected checkout</dt>
             <dd>{a.expectedCheckoutDate
@@ -90,7 +92,12 @@ export default function StayTab({ profile, onChanged }) {
           </dl>
         ) : (
           <EmptyState icon="bi-door-closed" title="Not staying in a bed right now"
-            />
+            message={canManage ? 'Put them in a free bed to start the stay and its billing.' : undefined}
+            action={canManage ? (
+              <button type="button" className="btn btn-primary" onClick={() => setAdmitting(true)}>
+                <Icon className="bi bi-door-open me-1" />Admit to a bed
+              </button>
+            ) : undefined} />
         )}
         {a && (
           <>
@@ -125,6 +132,8 @@ export default function StayTab({ profile, onChanged }) {
       <EditAdmissionModal admission={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); onChanged(); }} />
       <TransferModal admission={transferring} onClose={() => setTransferring(null)} onDone={() => { setTransferring(null); onChanged(); }} />
       <CheckoutDialog resident={checkout} onClose={() => setCheckout(null)} onDone={() => { setCheckout(null); onChanged(); }} />
+      <AdmitModal show={admitting} resident={profile} onClose={() => setAdmitting(false)}
+        onDone={() => { setAdmitting(false); onChanged(); }} />
     </>
   );
 }

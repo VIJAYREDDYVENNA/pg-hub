@@ -6,9 +6,11 @@ import ContactButtons from '../common/WhatsAppButtons';
 import { AsyncContent } from '../common/States';
 import { roomApi } from '../../services/endpoints';
 import { BED_STATE, ROOM_STATUS } from '../../utils/status';
-import { date, money } from '../../utils/format';
+import { date, money, placeLine } from '../../utils/format';
 import { useAuth } from '../../context/AuthContext';
 import CheckoutDialog from '../residents/CheckoutDialog';
+import AdmitModal from '../residents/AdmitModal';
+import { TransferModal } from '../residents/AdmissionDialogs';
 import Icon from '../common/Icon';
 
 const PAY = { PAID_UP: { label: 'Paid up', cls: 'success', icon: 'bi-check-circle' }, DUE: { label: 'Due', cls: 'warning', icon: 'bi-hourglass' },
@@ -20,6 +22,8 @@ export default function RoomDetailsPanel({ roomId, onClose, onChanged }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [checkout, setCheckout] = useState(null);
+  const [allocating, setAllocating] = useState(null);
+  const [moving, setMoving] = useState(null);
   const { can } = useAuth();
 
   const load = async () => {
@@ -31,7 +35,7 @@ export default function RoomDetailsPanel({ roomId, onClose, onChanged }) {
   return (
     <Drawer show={!!roomId} onClose={onClose} width={560}
       title={room ? `Room ${room.roomNumber}` : 'Room details'}
-      subtitle={room && `${room.hostelName} · ${room.buildingName} · ${room.floorName}`}
+      subtitle={room && placeLine(room.hostelName, room.buildingName, room.floorName)}
       footer={room && <>
         {can('MAINTENANCE_MANAGE') && <Link className="btn btn-light" to={`/maintenance?roomId=${room.id}&hostelId=${room.hostelId}&new=1`}><Icon className="bi bi-tools me-1" />Report issue</Link>}
       </>}>
@@ -85,14 +89,28 @@ export default function RoomDetailsPanel({ roomId, onClose, onChanged }) {
                       <div className="d-flex flex-wrap gap-2">
                         <Link to={`/residents/${r.residentId}`} className="btn btn-sm btn-light"><Icon className="bi bi-person-vcard me-1" />Profile</Link>
                         {can('PAYMENT_COLLECT') && <Link to={`/payments/collect?residentId=${r.residentId}`} className="btn btn-sm btn-soft"><Icon className="bi bi-cash-coin me-1" />Collect payment</Link>}
+                        {can('RESIDENT_MANAGE') && r.admissionId && (
+                          <button type="button" className="btn btn-sm btn-light" onClick={() => setMoving(r.admissionId)}>
+                            <Icon className="bi bi-arrow-left-right me-1" />Move to another bed
+                          </button>
+                        )}
                         {can('RESIDENT_MANAGE') && <button type="button" className="btn btn-sm btn-light" onClick={() => setCheckout(r)}><Icon className="bi bi-box-arrow-right me-1" />Vacate bed</button>}
                       </div>
                     </div>
                   ) : b.reservation ? (
                     <div className="small mt-2"><Icon className="bi bi-bookmark me-1" />Reserved for <strong>{b.reservation.guestName}</strong> from {date(b.reservation.expectedAdmissionDate)}</div>
                   ) : b.state === 'AVAILABLE' ? (
-                    <div className="d-flex justify-content-between align-items-center mt-2">
+                    <div className="d-flex justify-content-between align-items-center gap-2 mt-2">
                       <span className="small text-muted-hh">Free · {money(b.rent)} / month</span>
+                      {can('RESIDENT_MANAGE') && (
+                        <button type="button" className="btn btn-sm btn-primary"
+                          onClick={() => setAllocating({
+                            id: b.id, label: b.label, roomNumber: room.roomNumber, rent: b.rent,
+                            deposit: room.securityDeposit, hostelId: room.hostelId,
+                          })}>
+                          <Icon className="bi bi-person-plus me-1" />Allocate resident
+                        </button>
+                      )}
                     </div>
                   ) : <div className="small text-muted-hh mt-2"><Icon className="bi bi-tools me-1" />Unavailable due to maintenance</div>}
                 </div>
@@ -103,6 +121,10 @@ export default function RoomDetailsPanel({ roomId, onClose, onChanged }) {
       </AsyncContent>
       <CheckoutDialog resident={checkout} onClose={() => setCheckout(null)}
         onDone={() => { setCheckout(null); load(); onChanged?.(); }} />
+      <AdmitModal show={!!allocating} bed={allocating} onClose={() => setAllocating(null)}
+        onDone={() => { setAllocating(null); load(); onChanged?.(); }} />
+      <TransferModal admissionId={moving} onClose={() => setMoving(null)}
+        onDone={() => { setMoving(null); load(); onChanged?.(); }} />
     </Drawer>
   );
 }

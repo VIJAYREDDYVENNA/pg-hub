@@ -6,9 +6,20 @@ import { money } from '../../utils/format';
 import Icon from '../common/Icon';
 
 /**
- * Lists rooms with free beds in a hostel (grouped by building / floor) and lets the user pick one AVAILABLE bed.
+ * Lists rooms with free beds in a hostel (grouped by building / floor) and lets the user pick one AVAILABLE
+ * bed. The room's taken beds are shown beside them, named and not choosable, so the choice is made with
+ * the whole room in view rather than one free slot out of context.
  * onSelect({ bed, room }) — room is the RoomView from the API (rent, deposit, location).
  */
+/** Who a bed is spoken for by, in as few words as the row has room for. */
+function bedTakenBy(bed) {
+  if (bed.resident?.name) return bed.resident.name;
+  if (bed.resident) return 'Occupied';
+  if (bed.reservation) return `Reserved${bed.reservation.guestName ? ` · ${bed.reservation.guestName}` : ''}`;
+  if (bed.maintenance || bed.state === 'UNDER_MAINTENANCE') return 'Under maintenance';
+  return 'Not available';
+}
+
 export default function BedPicker({ hostelId, selectedBedId, onSelect, excludeBedId, initialRoomId }) {
   const [q, setQ] = useState('');
   const { data, loading, error, reload } = useApi(
@@ -49,6 +60,10 @@ export default function BedPicker({ hostelId, selectedBedId, onSelect, excludeBe
           <div className="row g-2">
             {g.rooms.map((r) => {
               const freeBeds = r.beds.filter((b) => b.state === 'AVAILABLE' && b.id !== excludeBedId);
+              // Beds that are spoken for are shown too, named and not choosable: who a room already
+              // holds is half the decision, and a room that looks like one free bed out of nowhere
+              // tells you nothing about who the resident would be sharing with.
+              const takenBeds = r.beds.filter((b) => b.state !== 'AVAILABLE' || b.id === excludeBedId);
               const highlight = initialRoomId && Number(initialRoomId) === r.id;
               return (
                 <div className="col-12 col-sm-6 col-xl-4" key={r.id}>
@@ -63,8 +78,18 @@ export default function BedPicker({ hostelId, selectedBedId, onSelect, excludeBe
                         <div className="text-muted-hh">Deposit {money(r.securityDeposit)}</div>
                       </div>
                     </div>
-                    <div className="d-flex flex-wrap gap-2 mt-2" role="radiogroup" aria-label={`Free beds in room ${r.roomNumber}`}>
+                    <div className="d-flex flex-wrap gap-2 mt-2" role="radiogroup" aria-label={`Beds in room ${r.roomNumber}`}>
                       {freeBeds.length === 0 && <span className="small text-muted-hh">No other free bed</span>}
+                      {takenBeds.map((b) => {
+                        const by = b.id === excludeBedId ? 'Here now' : bedTakenBy(b);
+                        return (
+                          <button key={b.id} type="button" disabled className="btn btn-sm btn-light" style={{ minWidth: 64 }}
+                            title={`Bed ${b.label} · ${by}`}>
+                            <Icon className="bi bi-person-fill me-1" aria-hidden="true" />Bed {b.label}
+                            <div className="small text-truncate" style={{ maxWidth: 120 }}>{by}</div>
+                          </button>
+                        );
+                      })}
                       {freeBeds.map((b) => {
                         const active = selectedBedId === b.id;
                         return (

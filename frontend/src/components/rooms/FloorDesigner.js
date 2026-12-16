@@ -73,6 +73,11 @@ export default function FloorDesigner() {
   const floors = useMemo(() => [...(building?.floors || [])]
     .sort((x, y) => y.sortOrder - x.sortOrder || y.levelNumber - x.levelNumber), [building]);
   const floor = floors.find((f) => f.id === floorId);
+  // Every room in the hostel, so a new floor can be priced from the sharing types the rest of it
+  // already charges for.
+  const hostelRooms = useMemo(
+    () => (structure || []).flatMap((b) => (b.floors || []).flatMap((f) => f.rooms || [])), [structure],
+  );
 
   // Live room views (real occupancy colours) for the selected floor, used for the editor and preview.
   const loadFloor = async () => {
@@ -294,7 +299,7 @@ export default function FloorDesigner() {
       <RoomModal show={modal?.type === 'room'} floorId={floorId} floors={floorOptions} room={modal?.room || null}
         onClose={() => setModal(null)} onSaved={() => { setModal(null); loadStructure(floorId); }} />
       <BulkRoomsModal show={modal?.type === 'rooms'} floorId={floorId} floorName={modal?.floorName}
-        existingRooms={floor?.rooms} floorLevel={floor?.levelNumber}
+        existingRooms={floor?.rooms} hostelRooms={hostelRooms} floorLevel={floor?.levelNumber}
         onClose={() => setModal(null)} onSaved={() => { setModal(null); loadStructure(floorId); }} />
       {modal?.type === 'beds' && <RoomBedsModal roomId={modal.roomId} canManage={editable} onClose={() => setModal(null)} onChanged={() => loadStructure(floorId)} />}
       <ConfirmDialog show={modal?.type === 'deleteFloor'} title={`Delete ${modal?.floor?.name || 'floor'}?`} variant="danger" confirmLabel="Delete floor"
