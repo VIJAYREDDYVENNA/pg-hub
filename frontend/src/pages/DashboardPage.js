@@ -12,6 +12,9 @@ import { AlertsCard, FloorSummaryCard, QuickActionsCard } from '../components/da
 import { PendingPaymentsCard, UpcomingVacanciesCard } from '../components/dashboard/BottomCards';
 import Icon from '../components/common/Icon';
 
+// Up to this many hostels are shown as cards; more are picked from a list.
+const MAX_HOSTEL_CARDS = 4;
+
 export default function DashboardPage() {
   const { can } = useAuth();
   const { hostels, loading: hostelsLoading, error: hostelsError, reload: reloadHostels, selectedHostelId, selectHostel } = useHostels();
@@ -36,15 +39,24 @@ export default function DashboardPage() {
   return (
     <>
       {error && <ErrorState error={error} onRetry={reload} compact />}
-      <StatCards s={s} canPay={can('PAYMENT_VIEW')} />
-
       <section className="mb-3" aria-label="Hostels">
-        <div className="hh-hostel-strip">
-          {hostels.map((h) => (
-            <HostelCard key={h.id} hostel={h} active={h.id === planHostel?.id}
-              onSelect={(id) => selectHostel(id === selectedHostelId ? null : id)} />
-          ))}
-        </div>
+        {hostels.length > MAX_HOSTEL_CARDS ? (
+          <div style={{ maxWidth: 420 }}>
+            <label className="form-label" htmlFor="dashboard-hostel">Hostel</label>
+            <select id="dashboard-hostel" className="form-select" value={selectedHostelId || ''}
+              onChange={(e) => selectHostel(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">All hostels ({hostels.length})</option>
+              {hostels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            </select>
+          </div>
+        ) : (
+          <div className="hh-hostel-strip">
+            {hostels.map((h) => (
+              <HostelCard key={h.id} hostel={h} active={h.id === planHostel?.id}
+                onSelect={(id) => selectHostel(id === selectedHostelId ? null : id)} />
+            ))}
+          </div>
+        )}
         {selectedHostelId && (
           <div className="small text-muted-hh mt-1">
             Figures show <strong>{planHostel?.name}</strong> only.{' '}
@@ -52,6 +64,8 @@ export default function DashboardPage() {
           </div>
         )}
       </section>
+
+      <StatCards s={s} canPay={can('PAYMENT_VIEW')} />
 
       <div className="row g-3 mb-3">
         <div className="col-xl-9 min-w-0">

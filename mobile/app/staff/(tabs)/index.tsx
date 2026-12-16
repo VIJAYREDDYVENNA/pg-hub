@@ -16,7 +16,7 @@ export default function Dashboard() {
   return (
     <Screen refreshing={state.refreshing} onRefresh={state.reload}>
       <Title>{user?.fullName}</Title>
-      <HostelPicker hostels={hostels.data} value={hostelId} onChange={setHostelId} />
+      <HostelPicker hostels={hostels.data} value={hostelId} onChange={setHostelId} dropdownAbove={4} />
       <Item icon="search-outline" title="Search" subtitle="Residents, rooms and bills" onPress={() => router.push('/staff/search')} />
       <Async state={state}>
         {(d) => (
