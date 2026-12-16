@@ -192,29 +192,6 @@ export default function ResidentFormPage() {
             rules={{ maxLength: { value: 100, message: 'Max 100 characters' } }} /></div>
         </Section>
 
-        {assigning && (
-          <section className="hh-card mb-3">
-            <h2 className="hh-card-title mb-3"><Icon className="bi bi-door-open me-2 text-primary-hh" aria-hidden="true" />Room and bed</h2>
-            {/* A large hostel has many rooms: scroll them here rather than pushing the rest of the form away. */}
-            <div style={{ maxHeight: 320, overflowY: 'auto' }}>
-              <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} />
-            </div>
-            {bed ? (
-              <div className="row g-2 mt-2">
-                <div className="col-12"><strong>{bed.room.title}, bed {bed.label}</strong></div>
-                <div className="col-6 col-md-3">
-                  <label className="form-label" htmlFor="new-rent">Monthly rent (₹)</label>
-                  <input id="new-rent" className="form-control" inputMode="decimal" value={rent} onChange={(e) => setRent(e.target.value)} />
-                </div>
-                <div className="col-6 col-md-3">
-                  <label className="form-label" htmlFor="new-deposit">Security deposit (₹)</label>
-                  <input id="new-deposit" className="form-control" inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} />
-                </div>
-              </div>
-            ) : <div className="form-text">Choose a bed to assign it today. Leave this empty to assign one later.</div>}
-          </section>
-        )}
-
         <Section title="Contact" icon="bi-telephone">
           <div className="col-md-6"><FormField label="Mobile" name="mobile" type="tel" inputMode="tel" autoComplete="tel" register={register} errors={errors}
             rules={{ required: 'Enter the mobile number', pattern: PHONE }} /></div>
@@ -256,6 +233,29 @@ export default function ResidentFormPage() {
               rules={{ maxLength: { value: 1000, message: 'Max 1000 characters' } }} />
           </div>
         </section>
+
+        {assigning && (
+          <section className="hh-card mb-3">
+            <h2 className="hh-card-title mb-3"><Icon className="bi bi-door-open me-2 text-primary-hh" aria-hidden="true" />Room and bed</h2>
+            {/* A large hostel has many rooms: scroll them here rather than pushing the rest of the form away. */}
+            <div className="px-1" style={{ maxHeight: 320, overflowY: 'auto', overflowX: 'hidden' }}>
+              <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} />
+            </div>
+            {bed ? (
+              <div className="row g-2 mt-2">
+                <div className="col-12"><strong>{bed.room.title}, bed {bed.label}</strong></div>
+                <div className="col-6 col-md-3">
+                  <label className="form-label" htmlFor="new-rent">Monthly rent (₹)</label>
+                  <input id="new-rent" className="form-control" inputMode="decimal" value={rent} onChange={(e) => setRent(e.target.value)} />
+                </div>
+                <div className="col-6 col-md-3">
+                  <label className="form-label" htmlFor="new-deposit">Security deposit (₹)</label>
+                  <input id="new-deposit" className="form-control" inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} />
+                </div>
+              </div>
+            ) : <div className="form-text">Choose a bed to assign it today. Leave this empty to assign one later.</div>}
+          </section>
+        )}
       </form>,
     <>
       <button type="button" className="btn btn-light" onClick={close}>Cancel</button>

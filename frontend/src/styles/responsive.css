@@ -7,6 +7,7 @@
 .hh-close { width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: var(--hh-muted); display: inline-grid;
   place-items: center; font-size: 1rem; flex-shrink: 0; transition: background .15s, color .15s; }
 .hh-close:hover { background: var(--hh-primary-light); color: var(--hh-text); }
+.modal-header .hh-close { margin-left: auto; }
 .hh-close.light { color: #fff; }
 .hh-close.light:hover { background: rgba(255, 255, 255, .18); color: #fff; }
 .hh-close.sm { width: 26px; height: 26px; font-size: .8rem; }
