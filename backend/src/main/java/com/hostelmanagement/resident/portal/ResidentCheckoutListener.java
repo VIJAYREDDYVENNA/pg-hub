@@ -1,5 +1,10 @@
 package com.hostelmanagement.resident.portal;
 
+import com.hostelmanagement.common.AppClock;
+import com.hostelmanagement.notification.whatsapp.WhatsAppService;
+import com.hostelmanagement.resident.ResidentRepository;
+import com.hostelmanagement.subscription.EntitlementService;
+import com.hostelmanagement.subscription.Features;
 import com.hostelmanagement.common.events.DomainEvents.AdmissionCreated;
 import com.hostelmanagement.common.events.DomainEvents.ResidentCheckedOut;
 import com.hostelmanagement.owner.OwnerSettingsService;
@@ -30,14 +35,43 @@ public class ResidentCheckoutListener {
     private final ResidentLoginRepository logins;
     private final VacateRequestService vacateRequests;
     private final OwnerSettingsService ownerSettings;
+    private final ResidentRepository residents;
+    private final EntitlementService entitlements;
+    private final WhatsAppService whatsApp;
+    private final AppClock clock;
 
     /**
-     * A resident admitted again must not stay locked out by the end date of their previous stay. Runs inside the
-     * admission's transaction, so the two succeed or fail together.
+     * Admitting a resident gives them app access, so they can sign in with a code sent to their mobile. Someone
+     * whose access staff turned off stays off; a resident admitted again must not stay locked out by the end date
+     * of their previous stay. Runs inside the admission's transaction, so the two succeed or fail together.
      */
     @EventListener
     public void onAdmission(AdmissionCreated e) {
-        logins.findById(e.residentId()).ifPresent(login -> login.setAccessExpiresOn(null));
+        logins.findById(e.residentId()).ifPresentOrElse(login -> login.setAccessExpiresOn(null),
+                () -> grantAccess(e.ownerId(), e.residentId()));
+    }
+
+    private void grantAccess(Long ownerId, Long residentId) {
+        if (!entitlements.isEnabled(ownerId, Features.RESIDENT_PORTAL)) {
+            return;
+        }
+        residents.findById(residentId)
+                .filter(r -> r.getMobile() != null && !r.getMobile().isBlank())
+                .ifPresent(r -> {
+                    String mobile = whatsApp.normalizePhone(r.getMobile());
+                    // One enabled login per number in an account; a shared number is left for staff to decide.
+                    boolean taken = logins.findByMobileNormalizedAndAccessEnabledTrue(mobile).stream()
+                            .anyMatch(other -> other.getOwnerId().equals(ownerId));
+                    if (taken) {
+                        return;
+                    }
+                    ResidentLogin login = new ResidentLogin();
+                    login.setResidentId(residentId);
+                    login.setOwnerId(ownerId);
+                    login.setMobileNormalized(mobile);
+                    login.setEnabledAt(clock.now());
+                    logins.save(login);
+                });
     }
 
     @TransactionalEventListener

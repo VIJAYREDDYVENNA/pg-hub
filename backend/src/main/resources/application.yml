@@ -67,6 +67,8 @@ app:
     jwt-secret: ${JWT_SECRET}
     access-token-minutes: ${JWT_ACCESS_MINUTES:30}
     refresh-token-days: ${JWT_REFRESH_DAYS:7}
+    # Residents stay signed in; renewed on each visit. 400 days is the longest a browser keeps a cookie.
+    resident-refresh-token-days: ${RESIDENT_REFRESH_DAYS:400}
     refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:false}
     # Every backend start ends all staff and resident sessions, so open pages return to the sign-in page
     sign-out-on-restart: ${SIGN_OUT_ON_RESTART:true}
