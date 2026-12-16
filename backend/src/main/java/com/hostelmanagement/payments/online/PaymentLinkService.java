@@ -37,6 +37,7 @@ public class PaymentLinkService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final PaymentLinkRepository links;
+    private final com.hostelmanagement.owner.OwnerRepository ownerRepository;
     private final InvoiceService invoiceService;
     private final InvoiceRepository invoiceRepository;
     private final HostelRepository hostelRepository;
@@ -80,7 +81,8 @@ public class PaymentLinkService {
             throw invalid();
         }
         PaymentLink link = links.findByTokenHash(sha256(token)).orElseThrow(PaymentLinkService::invalid);
-        if (!link.isUsable(clock.now())) {
+        if (!link.isUsable(clock.now())
+                || !ownerRepository.findById(link.getOwnerId()).map(o -> "ACTIVE".equals(o.getStatus())).orElse(false)) {
             throw invalid();
         }
         return link;

@@ -196,4 +196,22 @@ class AuditFixesTest extends PaymentIntegrationTestBase {
         assertEquals(unknown.path("code").asText(), locked.path("code").asText());
         assertEquals(unknown.path("message").asText(), locked.path("message").asText());
     }
+
+    @Autowired
+    private com.hostelmanagement.payments.online.PaymentLinkService payLinks;
+
+    @Test
+    @DisplayName("B6: a suspended owner's pay links stop working")
+    void payLinkRefusedForSuspendedOwner() throws Exception {
+        long invoiceId = invoice("1000");
+        var link = body(send(post("/api/online-payments/invoices/{id}/links", invoiceId), t.owner(), null));
+        String token = link.path("url").asText().replaceAll(".*/pay/", "");
+        var open = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/public/pay/{t}", token);
+        assertEquals(200, mvc.perform(open.with(freshIp())).andReturn().getResponse().getStatus());
+
+        jdbc.update("UPDATE owners SET status = 'SUSPENDED' WHERE id = ?", t.ownerId());
+
+        assertEquals(404, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/public/pay/{t}", token).with(freshIp())).andReturn().getResponse().getStatus());
+    }
 }
