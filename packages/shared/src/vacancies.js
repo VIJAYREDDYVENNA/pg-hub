@@ -15,3 +15,13 @@ export function vacantRooms(rooms) {
     }))
     .filter((room) => room.beds.length > 0);
 }
+
+/** Rooms from vacantRooms that match every word typed: room number, building, floor or room type. */
+export function searchRooms(rooms, query) {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return rooms;
+  return rooms.filter((room) => {
+    const text = [room.title, room.where, room.roomType].join(' ').toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}

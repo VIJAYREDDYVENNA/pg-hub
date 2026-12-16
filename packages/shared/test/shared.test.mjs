@@ -6,6 +6,7 @@ import { errorMessage } from '../src/api/errors.js';
 import { attachSessionRefresh, checkSessionAlive, singleFlight } from '../src/api/session.js';
 import { createFormatters } from '../src/format.js';
 import { can } from '../src/permissions.js';
+import { searchRooms } from '../src/vacancies.js';
 import { check, MONEY_PATTERN, PASSWORD_RULE, PHONE } from '../src/validation.js';
 
 const http = () => {
@@ -75,4 +76,17 @@ test('a session is over only when refused twice', async () => {
 test('messages for an unreachable server and a server error', () => {
   assert.match(errorMessage(new Error('x')), /Cannot reach/);
   assert.equal(errorMessage({ response: { data: { message: 'No bed' } } }), 'No bed');
+});
+
+test('vacant rooms are searched by number, floor and type', () => {
+  const rooms = [
+    { id: 1, title: 'Room 001', where: 'Ground Floor', roomType: 'Triple', beds: [{ label: 'C' }] },
+    { id: 2, title: 'Room 101', where: '1st Floor', roomType: 'Double', beds: [{ label: 'B' }] },
+  ];
+  const found = (q) => searchRooms(rooms, q).map((r) => r.id);
+  assert.deepEqual(found(''), [1, 2]);
+  assert.deepEqual(found('101'), [2]);
+  assert.deepEqual(found('ground triple'), [1]);
+  assert.deepEqual(found('1st double'), [2]);
+  assert.deepEqual(found('999'), []);
 });

@@ -1,6 +1,6 @@
 import { GENDERS, ID_TYPES } from '@hostelhub/shared/constants';
 import { check, EMAIL, MONEY_RULE, OPT_PHONE, PHONE } from '@hostelhub/shared/validation';
-import { vacantRooms } from '@hostelhub/shared/vacancies';
+import { searchRooms, vacantRooms } from '@hostelhub/shared/vacancies';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
@@ -34,9 +34,11 @@ export default function ResidentForm() {
     const page: any = await api.roomApi.list({ hostelId, size: 200 });
     return vacantRooms(page.content);
   }, [hostelId, assigning]);
-  const rooms = vacancies.data || [];
+  const vacant = vacancies.data || [];
+  const [bedSearch, setBedSearch] = useState('');
+  const rooms = searchRooms(vacant, bedSearch);
   // A bed belongs to one hostel: changing hostel drops the choice.
-  useEffect(() => { setBedId(0); }, [hostelId]);
+  useEffect(() => { setBedId(0); setBedSearch(''); }, [hostelId]);
 
   const choose = (room: any, bed: any) => {
     setBedId(bed.id);
@@ -113,9 +115,11 @@ export default function ResidentForm() {
             {assigning && (
               <Card>
                 <Heading>Room and bed</Heading>
+                <Field label="Search room, floor or type" value={bedSearch} onChangeText={setBedSearch} autoCapitalize="none" />
                 {vacancies.loading && <Muted>Loading vacant beds…</Muted>}
-                {!vacancies.loading && !rooms.length && <Note kind="warning">There is no vacant bed in this hostel.</Note>}
-                {rooms.map((room) => (
+                {!vacancies.loading && !vacant.length && <Note kind="warning">There is no vacant bed in this hostel.</Note>}
+                {!!vacant.length && !rooms.length && <Muted>No vacant bed matches “{bedSearch.trim()}”.</Muted>}
+                {rooms.map((room: any) => (
                   <Choice key={room.id} label={`${room.title} · ${room.where} · ${room.roomType}`} value={bedId}
                     options={room.beds.map((b: any) => ({ value: b.id, label: `Bed ${b.label}` }))}
                     onChange={(value) => choose(room, room.beds.find((b: any) => b.id === value))} />

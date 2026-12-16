@@ -39,11 +39,12 @@ export const toResidentRequest = (v) => {
   return body;
 };
 
-function Section({ title, icon, children, className = '', bodyClass = 'row g-0 gx-2 gx-md-3', action }) {
+function Section({ title, icon, children, className = '', bodyClass = 'row g-0 gx-2 gx-md-3', search, action }) {
   return (
     <section className={`rf-section ${className}`}>
       <div className="rf-head">
         <h2 className="rf-title"><span className="rf-icon" aria-hidden="true">{icon}</span>{title}</h2>
+        {search && <div className="rf-search">{search}</div>}
         {action && <div className="rf-action">{action}</div>}
       </div>
       <div className={`rf-body ${bodyClass}`}>{children}</div>
@@ -82,7 +83,8 @@ export default function ResidentFormPage() {
   const assigning = !isEdit && can('RESIDENT_MANAGE');
   const hostelId = Number(watch('hostelId')) || null;
   // A bed belongs to one hostel: changing hostel drops the choice.
-  useEffect(() => { setBed(null); }, [hostelId]);
+  useEffect(() => { setBed(null); setBedSearch(''); }, [hostelId]);
+  const [bedSearch, setBedSearch] = useState('');
 
   const chooseBed = (choice) => {
     setBed(choice);
@@ -234,12 +236,18 @@ export default function ResidentFormPage() {
 
         {/* The hostel is chosen here, next to its beds. Editing has no bed to pick, only the hostel. */}
         <Section title={assigning ? 'Available Bed Details' : 'Hostel'} icon={<LuBedDouble />} className="rf-beds" bodyClass=""
+          search={assigning && (
+            <input type="search" className="form-control form-control-sm" aria-label="Search vacant beds"
+              placeholder="Search room, floor or type" value={bedSearch} onChange={(e) => setBedSearch(e.target.value)}
+              // Enter here must not save the resident.
+              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />
+          )}
           action={<FormField label="Hostel" name="hostelId" as="select" options={hostelOptions} register={register} errors={errors}
             disabled={admitted} help={admitted ? 'Use a bed transfer to move an admitted resident.' : undefined}
             rules={{ required: 'Select a hostel' }} />}>
           {assigning && (
             <>
-            <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} />
+            <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} search={bedSearch} />
             {bed ? (
               <div className="row g-2 mt-1">
                 <div className="col-12"><strong>{bed.room.title}, bed {bed.label}</strong></div>

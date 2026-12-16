@@ -9,6 +9,7 @@
 .rf-dialog .rf-title { display: flex; align-items: center; gap: .6rem; font-size: .98rem; font-weight: 600; margin-bottom: .45rem; }
 /* A section's own control sits on the title row, at the right. */
 .rf-dialog .rf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
+.rf-dialog .rf-search { width: 240px; max-width: 100%; margin-bottom: .45rem; }
 .rf-dialog .rf-action { margin-left: auto; margin-bottom: .45rem; }
 .rf-dialog .rf-action .mb-3 { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: .5rem; margin-bottom: 0 !important; }
 .rf-dialog .rf-action .form-label { margin-bottom: 0; }
