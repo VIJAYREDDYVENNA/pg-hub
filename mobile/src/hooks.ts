@@ -10,7 +10,7 @@ export type Loaded<T> = {
 };
 
 /** Loads when the screen is shown, and again each time it comes back into view. */
-export function useLoad<T = any>(load: () => Promise<T>, deps: unknown[] = []): Loaded<T> {
+export function useLoad<T = any>(load: () => Promise<T>, deps: unknown[] = [], everyMs?: number): Loaded<T> {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -31,7 +31,12 @@ export function useLoad<T = any>(load: () => Promise<T>, deps: unknown[] = []): 
     }
   }, deps);
 
-  useFocusEffect(useCallback(() => { fetch(); }, [fetch]));
+  useFocusEffect(useCallback(() => {
+    fetch();
+    if (!everyMs) return undefined;
+    const timer = setInterval(fetch, everyMs);
+    return () => clearInterval(timer);
+  }, [fetch, everyMs]));
 
   const reload = useCallback(async () => {
     setRefreshing(true);

@@ -22,7 +22,7 @@ export default function Dashboard() {
   const { user, can } = useAuth();
   const [hostelId, setHostelId] = useState(0);
   const hostels = useHostels();
-  const state = useLoad<any>(() => api.dashboardApi.summary(hostelId || undefined), [hostelId]);
+  const state = useLoad<any>(() => api.dashboardApi.summary(hostelId || undefined), [hostelId], 20000);
 
   return (
     <Screen refreshing={state.refreshing} onRefresh={state.reload}>

@@ -5,6 +5,7 @@ import {
   Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import useApi from '../../hooks/useApi';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 import useDebounce from '../../hooks/useDebounce';
 import { invoiceApi, paymentApi, whatsappApi } from '../../services/endpoints';
 import { errorMessage } from '../../services/apiClient';
@@ -74,6 +75,7 @@ function TrendChart({ trend }) {
 
 function OverviewTab({ hostelId, refreshKey }) {
   const { data: s, loading, error, reload } = useApi(() => paymentApi.summary(hostelId), [hostelId, refreshKey]);
+  useAutoRefresh([reload]);
   if (error) return <ErrorState error={error} onRetry={reload} />;
   const v = (x) => (s ? x : '…');
   const cards = [
@@ -149,6 +151,7 @@ function InvoicesTab({ hostelId, refreshKey, initialStatus }) {
     () => invoiceApi.list({ hostelId, status: f.status, type: f.type, q, dueFrom: f.dueFrom, dueTo: f.dueTo, page, size }),
     [hostelId, f.status, f.type, q, f.dueFrom, f.dueTo, page, size, refreshKey]
   );
+  useAutoRefresh([reload]);
   useEffect(() => { if (initialStatus) setF((x) => ({ ...x, status: initialStatus })); }, [initialStatus]);
   const set = (k) => (e) => {
     const value = e.target.value;
@@ -249,6 +252,7 @@ function PaymentsTab({ hostelId, refreshKey }) {
     () => paymentApi.list({ hostelId, method: f.method, from: f.from, to: f.to, q, page, size }),
     [hostelId, f.method, f.from, f.to, q, page, size, refreshKey]
   );
+  useAutoRefresh([reload]);
   const set = (k) => (e) => { const value = e.target.value; setF((x) => ({ ...x, [k]: value })); setPage(0); };
   const columns = [
     { key: 'receiptNumber', label: 'Receipt', required: true, sortValue: (r) => r.receiptNumber, render: (r) => (
@@ -317,6 +321,7 @@ function RefundsTab({ hostelId, refreshKey, onChanged }) {
   const navigate = useNavigate();
   const [modal, setModal] = useState(null);
   const { data, loading, error, reload } = useApi(() => paymentApi.refunds({ hostelId }), [hostelId, refreshKey]);
+  useAutoRefresh([reload]);
   const columns = [
     { key: 'residentName', label: 'Resident', required: true, sortValue: (r) => r.residentName, render: (r) => (
       <div><Link to={`/residents/${r.residentId}`} className="hh-cell-primary" onClick={(e) => e.stopPropagation()}>{r.residentName}</Link>

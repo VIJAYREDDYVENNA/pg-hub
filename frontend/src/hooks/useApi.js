@@ -10,16 +10,19 @@ export default function useApi(loader, deps = [], { enabled = true } = {}) {
   const [error, setError] = useState(null);
   const counter = useRef(0);
 
-  const run = useCallback(async () => {
+  // quiet: refresh in the background, keeping what is on screen if it fails.
+  const run = useCallback(async (quiet) => {
     const id = ++counter.current;
-    setLoading(true);
-    setError(null);
+    if (quiet !== true) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const result = await loader();
       if (id === counter.current) setData(result);
       return result;
     } catch (e) {
-      if (id === counter.current) setError(e);
+      if (id === counter.current && quiet !== true) setError(e);
       return null;
     } finally {
       if (id === counter.current) setLoading(false);

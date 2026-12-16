@@ -151,7 +151,7 @@ public class PaymentProofService {
         Payment payment = payments.record(new PaymentCommand(user.ownerId(), user.userId(), row.residentId(),
                 invoice.getHostelId(), invoice.getAdmissionId(), row.amount(), clock.today(), row.method(),
                 row.reference(), "Verified from the resident's screenshot",
-                List.of(new AllocationRequest(row.invoiceId(), row.amount())), false, "proof-" + id));
+                List.of(new AllocationRequest(row.invoiceId(), row.amount())), true, "proof-" + id));
         decide(id, "APPROVED", null, user.userId(), payment.getId());
         // The payment itself tells the resident; only the staff action is logged here
         audit.log("PAYMENT_PROOF_APPROVED", "PAYMENT_PROOF", id, payment.getReceiptNumber());

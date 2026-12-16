@@ -47,11 +47,14 @@ class PaymentProofTest extends PaymentIntegrationTestBase {
         assertEquals(409, submit(t.residentId(), "4000").getResponse().getStatus());
         assertEquals(200, send(get("/api/payment-proofs/{id}/file", id), t.owner(), null).getResponse().getStatus());
 
+        jdbc.update("UPDATE residents SET whatsapp_opt_in = TRUE WHERE id = ?", t.residentId());
         MvcResult approved = send(post("/api/payment-proofs/{id}/approve", id), t.owner(), null);
         assertEquals(200, approved.getResponse().getStatus(), approved.getResponse().getContentAsString());
         assertEquals("PAID", invoiceStatus(invoiceId));
         assertEquals(409, send(post("/api/payment-proofs/{id}/approve", id), t.owner(), null).getResponse().getStatus());
         assertEquals(1, paymentCount(t.residentId()));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM whatsapp_messages WHERE resident_id = ?",
+                Integer.class, t.residentId()), "the resident is thanked on WhatsApp");
     }
 
     @Test

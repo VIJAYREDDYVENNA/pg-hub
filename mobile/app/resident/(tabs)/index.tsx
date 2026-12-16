@@ -15,7 +15,7 @@ const greeting = () => {
 
 export default function ResidentHome() {
   const { user } = useAuth();
-  const state = useLoad<any>(() => api.residentPortalApi.dashboard());
+  const state = useLoad<any>(() => api.residentPortalApi.dashboard(), [], 20000);
   const unread = useLoad<any>(() => api.residentPortalApi.unreadNotifications());
   const first = String(user?.fullName || '').trim().split(/\s+/)[0];
 

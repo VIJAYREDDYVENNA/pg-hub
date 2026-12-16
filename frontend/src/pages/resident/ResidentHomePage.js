@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import useApi from '../../hooks/useApi';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 import { residentPortalApi } from '../../services/endpoints';
 import { AsyncContent } from '../../components/common/States';
 import ResidentPageHeader from '../../components/resident/ResidentPageHeader';
@@ -19,6 +20,7 @@ const firstName = (full) => String(full || '').trim().split(/\s+/)[0] || '';
 export default function ResidentHomePage() {
   const { user } = useAuth();
   const { data, loading, error, reload } = useApi(() => residentPortalApi.dashboard(), []);
+  useAutoRefresh([reload]);
 
   return (
     <AsyncContent loading={loading} error={error} onRetry={reload}>

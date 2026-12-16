@@ -13,7 +13,7 @@ const views = [{ value: 'bills', label: 'Bills' }, { value: 'payments', label: '
 
 export default function Bills() {
   const [view, setView] = useState<'bills' | 'payments'>('bills');
-  const summary = useLoad<any>(() => api.residentPortalApi.dashboard());
+  const summary = useLoad<any>(() => api.residentPortalApi.dashboard(), [], 20000);
   const invoices = usePaged((p) => api.residentPortalApi.invoicesPage(p));
   const payments = usePaged((p) => api.residentPortalApi.paymentsPage(p));
   const due = Number(summary.data?.outstandingBalance || 0);

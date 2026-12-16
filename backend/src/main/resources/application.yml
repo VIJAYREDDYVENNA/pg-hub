@@ -129,6 +129,8 @@ app:
     # Daily at 03:30 in app.time-zone (Spring cron: second minute hour day month weekday)
     cleanup-cron: ${NOTIFICATION_CLEANUP_CRON:0 30 3 * * *}
   payment:
+    # How often unfinished online payments are re-checked with the provider (matters when no webhook can arrive).
+    reconcile-interval-ms: ${PAYMENT_RECONCILE_INTERVAL_MS:60000}
     # mock = simulated checkout (development only); razorpay = Razorpay (Test Mode keys in development).
     # To add a provider: write an adapter + a case in PaymentGatewayConfig (see docs/PAYMENTS.md).
     provider: ${PAYMENT_PROVIDER:mock}

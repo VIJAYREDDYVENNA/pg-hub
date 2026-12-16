@@ -87,8 +87,8 @@ public class NotificationEventListener {
     @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onPayment(PaymentRecorded e) {
-        safely(() -> residents.notify(e.ownerId(), e.residentId(), "PAYMENT", "Payment received",
-                "Rs. " + e.amount().toPlainString() + " received. Receipt " + e.receiptNumber() + ".",
+        safely(() -> residents.notify(e.ownerId(), e.residentId(), "PAYMENT", "Payment received successfully",
+                "Rs. " + e.amount().toPlainString() + " received. Receipt " + e.receiptNumber() + ". Thank you!",
                 "/bills", "res-payment-" + e.paymentId()));
         safely(() -> {
             notifications.notifyHostel(e.ownerId(), e.hostelId(), NotificationTypes.PAYMENT_RECEIVED, "Payment received",

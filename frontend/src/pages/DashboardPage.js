@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useApi from '../hooks/useApi';
+import useAutoRefresh from '../hooks/useAutoRefresh';
 import { dashboardApi } from '../services/endpoints';
 import { useAuth } from '../context/AuthContext';
 import { useHostels } from '../context/HostelContext';
@@ -21,6 +22,7 @@ export default function DashboardPage() {
   const { hostels, loading: hostelsLoading, error: hostelsError, reload: reloadHostels, selectedHostelId, selectHostel } = useHostels();
   const { data: s, error, reload } = useApi(() => dashboardApi.summary(selectedHostelId), [selectedHostelId]);
   const activity = useApi(() => dashboardApi.activity(selectedHostelId), [selectedHostelId]);
+  useAutoRefresh([reload, activity.reload]);
   const [floorRooms, setFloorRooms] = useState({ rooms: [], label: '' });
   const planHostel = hostels.find((h) => h.id === selectedHostelId) || hostels[0];
 

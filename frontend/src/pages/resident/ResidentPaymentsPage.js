@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import useApi from '../../hooks/useApi';
+import useAutoRefresh from '../../hooks/useAutoRefresh';
 import { residentPortalApi } from '../../services/endpoints';
 import { AsyncContent, EmptyState } from '../../components/common/States';
 import ResidentPageHeader from '../../components/resident/ResidentPageHeader';
@@ -27,6 +28,7 @@ export default function ResidentPaymentsPage() {
   const gateway = useApi(() => residentPortalApi.paymentConfig().catch(() => null), []);
 
   const proofs = useApi(() => residentPortalApi.proofs().catch(() => []), []);
+  useAutoRefresh([invoices.reload, payments.reload, proofs.reload]);
 
   const onSent = () => {
     notify('Screenshot sent. The hostel will check it.', 'success');
