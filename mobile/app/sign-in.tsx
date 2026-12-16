@@ -11,7 +11,6 @@ export default function SignIn() {
   const { signIn, expired } = useAuth();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -52,9 +51,8 @@ export default function SignIn() {
             autoCapitalize="none" autoCorrect={false} autoComplete="username" keyboardType="email-address"
             placeholder="you@example.com or 9876543210"
             help="Staff use their email address. Residents use their mobile number." />
-          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!show}
+          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry
             autoComplete="current-password" autoCapitalize="none" onSubmitEditing={submit} />
-          <Button variant="link" title={show ? 'Hide password' : 'Show password'} onPress={() => setShow(!show)} />
           <Button title="Sign in" icon="log-in-outline" loading={busy} onPress={submit} />
           <Link href={{ pathname: '/code', params: { mobile: identifier.includes('@') ? '' : identifier.trim() } }}
             style={{ textAlign: 'center', color: colors.primaryDeep, fontWeight: '600', padding: 8 }}>

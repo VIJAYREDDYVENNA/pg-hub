@@ -85,13 +85,25 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
   );
 }
 
-export function Field({ label, error, help, ...input }:
+export function Field({ label, error, help, secureTextEntry, ...input }:
   TextInputProps & { label: string; error?: string | null; help?: string }) {
+  // Password fields get an eye button to show what was typed.
+  const [reveal, setReveal] = useState(false);
   return (
     <View style={s.field}>
       <Text style={s.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} placeholderTextColor="#A0A8B8"
-        style={[s.input, input.multiline && s.multiline, !!error && s.inputError]} {...input} />
+      <View>
+        <TextInput accessibilityLabel={label} placeholderTextColor="#A0A8B8" {...input}
+          secureTextEntry={secureTextEntry && !reveal}
+          style={[s.input, input.multiline && s.multiline, secureTextEntry && s.inputWithEye,
+            !!error && s.inputError]} />
+        {secureTextEntry && (
+          <Pressable accessibilityRole="button" accessibilityLabel={reveal ? 'Hide password' : 'Show password'}
+            onPress={() => setReveal(!reveal)} style={s.eye}>
+            <Icon name={reveal ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.muted} />
+          </Pressable>
+        )}
+      </View>
       {!!error && <Text style={s.error}>{error}</Text>}
       {!!help && <Text style={s.muted}>{help}</Text>}
     </View>
@@ -271,6 +283,8 @@ export const s = StyleSheet.create({
   disabled: { opacity: 0.5 },
   title: { fontSize: 22, fontWeight: '700', color: colors.text },
   heading: { fontSize: 16, fontWeight: '700', color: colors.text },
+  inputWithEye: { paddingRight: 52 },
+  eye: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   body: { fontSize: 15, color: colors.text },
   strong: { fontWeight: '600' },
   muted: { fontSize: 13, color: colors.muted },
