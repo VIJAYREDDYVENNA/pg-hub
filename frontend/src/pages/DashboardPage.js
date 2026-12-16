@@ -67,26 +67,26 @@ export default function DashboardPage() {
 
       <StatCards s={s} canPay={can('PAYMENT_VIEW')} />
 
+      {/* Alerts sit under the quick actions and stretch to end level with the cards on the left. */}
       <div className="row g-3 mb-3">
-        <div className="col-xl-9 min-w-0">
+        <div className="col-xl-9 min-w-0 d-flex flex-column gap-3">
           <BuildingView hostel={planHostel} onRooms={(rooms, label) => setFloorRooms({ rooms, label })} />
+          <div className="row g-3">
+            <div className="col-lg-6"><UpcomingVacanciesCard hostelId={selectedHostelId} /></div>
+            {can('PAYMENT_VIEW') && (
+              <div className="col-lg-6">
+                <PendingPaymentsCard activity={activity.data} loading={activity.loading} error={activity.error} onRetry={activity.reload} />
+              </div>
+            )}
+          </div>
         </div>
-        <div className="col-xl-3">
+        <div className="col-xl-3 d-flex flex-column gap-3">
           <div className="row g-3">
             <div className="col-md-6 col-xl-12"><FloorSummaryCard rooms={floorRooms.rooms} title={floorRooms.label} /></div>
             <div className="col-md-6 col-xl-12"><QuickActionsCard /></div>
           </div>
+          <AlertsCard className="flex-grow-1" />
         </div>
-      </div>
-
-      <div className="row g-3 mb-3">
-        <div className="col-lg-4"><UpcomingVacanciesCard hostelId={selectedHostelId} /></div>
-        {can('PAYMENT_VIEW') && (
-          <div className="col-lg-4">
-            <PendingPaymentsCard activity={activity.data} loading={activity.loading} error={activity.error} onRetry={activity.reload} />
-          </div>
-        )}
-        <div className="col-lg-4"><AlertsCard /></div>
       </div>
     </>
   );

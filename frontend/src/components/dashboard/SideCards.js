@@ -58,10 +58,10 @@ const ALERT_META = {
   ANNOUNCEMENT: ['bi-megaphone', 'ic-purple'],
 };
 
-export function AlertsCard({ limit = 4 }) {
+export function AlertsCard({ limit = 4, className = '' }) {
   const { data, loading, error, reload } = useApi(() => notificationApi.list({ size: limit }), [limit]);
   return (
-    <div className="hh-card">
+    <div className={`hh-card ${className}`}>
       <div className="hh-card-header mb-1">
         <h3 className="hh-card-title">Alerts &amp; Notifications</h3>
         <Link to="/notifications" className="hh-link">View All <Icon className="bi bi-arrow-right" /></Link>
