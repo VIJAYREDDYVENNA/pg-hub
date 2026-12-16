@@ -135,7 +135,7 @@ export default function ResidentFormPage() {
         subtitle={isEdit ? 'Update personal and contact details' : 'Register a resident. You can admit them to a bed afterwards.'}
         actions={<Link to={isEdit ? `/residents/${id}` : '/residents'} className="btn btn-light"><Icon className="bi bi-arrow-left me-1" />Back</Link>} />
 
-      <form onSubmit={handleSubmit(submit)} noValidate style={{ maxWidth: 960 }}>
+      <form onSubmit={handleSubmit(submit)} noValidate>
         {formError && <div className="alert alert-danger" role="alert">{formError}</div>}
 
         <Section title="Personal details" icon="bi-person">

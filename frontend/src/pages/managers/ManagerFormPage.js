@@ -86,7 +86,7 @@ export default function ManagerFormPage() {
     <>
       <PageHeader title={editing ? `Edit manager · ${manager.fullName}` : 'Create manager'} icon={editing ? 'bi-pencil-square' : 'bi-person-plus'}
         subtitle="A manager only ever sees and operates the hostels assigned here" breadcrumb={crumb(editing ? 'Edit' : 'Create')} />
-      <form className="hh-card p-3 p-md-4" style={{ maxWidth: 920 }} onSubmit={handleSubmit(onSubmit, () => { if (hostelIds.length === 0) setHostelError('Assign at least one hostel.'); })} noValidate>
+      <form className="hh-card p-3 p-md-4" onSubmit={handleSubmit(onSubmit, () => { if (hostelIds.length === 0) setHostelError('Assign at least one hostel.'); })} noValidate>
         {serverError && <div className="alert alert-danger py-2" role="alert">{serverError}</div>}
         <div className="row g-0 gx-md-3">
           <FormField className="col-md-6" label="Full name" name="fullName" register={register} errors={errors}

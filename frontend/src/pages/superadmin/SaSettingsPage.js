@@ -41,7 +41,7 @@ export default function SaSettingsPage() {
   return (
     <>
       <PageHeader title="Application settings" icon="bi-gear-fill" subtitle="Platform-wide configuration" breadcrumb={crumbs} />
-      <form className="hh-card p-3 p-md-4" style={{ maxWidth: 720 }} onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form className="hh-card p-3 p-md-4" onSubmit={handleSubmit(onSubmit)} noValidate>
         {serverError && <div className="alert alert-danger py-2" role="alert">{serverError}</div>}
         <FormField label="Platform name" name="platformName" register={register} errors={errors}
           rules={{ required: 'Enter the platform name', maxLength: { value: 100, message: 'Too long' } }} />

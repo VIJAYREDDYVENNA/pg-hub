@@ -80,7 +80,7 @@ export default function SaOwnerFormPage() {
     <>
       <PageHeader title={editing ? 'Edit owner' : 'Create owner'} icon={editing ? 'bi-pencil-square' : 'bi-person-plus'}
         subtitle={editing ? detail.data.owner.businessName : 'Create a hostel owner account and its first sign-in'} breadcrumb={crumbs} />
-      <form className="hh-card p-3 p-md-4" style={{ maxWidth: 980 }} onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form className="hh-card p-3 p-md-4" onSubmit={handleSubmit(onSubmit)} noValidate>
         {serverError && <div className="alert alert-danger py-2" role="alert">{serverError}</div>}
         <div className="row g-0 gx-md-3">
           <FormField className="col-md-6" label="Business / organisation name" name="businessName" register={register} errors={errors}
