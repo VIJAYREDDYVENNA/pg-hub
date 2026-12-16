@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi, residentPortalApi } from '../services/endpoints';
-import { restoreSession, setAccessToken, setAuthMode, setSessionExpiredHandler } from '../services/apiClient';
+import { isSessionAlive, restoreSession, setAccessToken, setAuthMode, setSessionExpiredHandler } from '../services/apiClient';
 
 const AuthContext = createContext(null);
+const SESSION_CHECK_MS = 10000;
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -17,6 +18,27 @@ export function AuthProvider({ children }) {
       .catch(() => setUser(null))
       .finally(() => setInitializing(false));
   }, []);
+
+  // While signed in, notice a session that ended (backend restart, expiry, sign-out elsewhere) even if the
+  // user is idle. ProtectedRoute then takes them to the sign-in page.
+  const signedIn = !!user;
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    let cancelled = false;
+    const check = async () => {
+      if (await isSessionAlive() || cancelled) return;
+      setAccessToken(null);
+      setUser(null);
+      setExpired(true);
+    };
+    const timer = setInterval(check, SESSION_CHECK_MS);
+    window.addEventListener('focus', check);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener('focus', check);
+    };
+  }, [signedIn]);
 
   /**
    * The one sign-in for every kind of account. The backend works out from the identifier whether this

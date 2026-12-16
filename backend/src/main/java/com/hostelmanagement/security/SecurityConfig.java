@@ -47,7 +47,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(jsonAuthHandlers).accessDeniedHandler(jsonAuthHandlers))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/auth/sign-in", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
+                        .requestMatchers("/api/auth/sign-in", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/session",
                                 "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                         .requestMatchers("/api/whatsapp/webhook").permitAll()
                         // Resident pay links (capability-token URL) and gateway webhooks (signature-verified)

@@ -10,6 +10,7 @@ spring:
 app:
   security:
     jwt-secret: ${JWT_SECRET:test-only-jwt-secret-at-least-thirty-two-chars}
+    sign-out-on-restart: false
   upload-dir: ./target/test-uploads
   seed:
     enabled: false

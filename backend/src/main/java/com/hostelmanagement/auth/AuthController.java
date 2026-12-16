@@ -61,6 +61,12 @@ public class AuthController {
         return withRefreshCookie(result.response(), result.refreshToken());
     }
 
+    @Operation(summary = "204 while the refresh cookie is still good, 401 once the session has ended")
+    @GetMapping("/session")
+    public ResponseEntity<Void> session(@CookieValue(name = REFRESH_COOKIE, required = false) String token) {
+        return ResponseEntity.status(authService.isSessionLive(token) ? 204 : 401).build();
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<MessageResponse> logout(@CookieValue(name = REFRESH_COOKIE, required = false) String token) {
         authService.logout(token);

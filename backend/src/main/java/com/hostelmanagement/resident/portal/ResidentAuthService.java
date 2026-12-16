@@ -176,6 +176,18 @@ public class ResidentAuthService {
         return startSession(stored.getResidentId());
     }
 
+    /** Whether the refresh cookie would still be accepted. Read-only: asking neither rotates nor extends it. */
+    @Transactional(readOnly = true)
+    public boolean isSessionLive(String rawRefreshToken) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            return false;
+        }
+        return tokens.findByTokenHash(TokenHashing.sha256(rawRefreshToken))
+                .filter(t -> t.getRevokedAt() == null && t.getExpiresAt().isAfter(clock.now()))
+                .map(t -> principalLoader.load(t.getResidentId(), null).isPresent())
+                .orElse(false);
+    }
+
     @Transactional
     public void logout(String rawRefreshToken) {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {

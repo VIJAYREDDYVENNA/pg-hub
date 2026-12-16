@@ -88,6 +88,11 @@ public class ResidentAuthController {
         return withCookie(authService.refresh(token));
     }
 
+    @GetMapping("/session")
+    public ResponseEntity<Void> session(@CookieValue(name = REFRESH_COOKIE, required = false) String token) {
+        return ResponseEntity.status(authService.isSessionLive(token) ? 204 : 401).build();
+    }
+
     // ------------------------------------------------------------------ development sign-in
 
     public record DevResident(Long residentId, String fullName, String mobile, String hostelName,

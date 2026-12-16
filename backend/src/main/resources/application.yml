@@ -68,6 +68,8 @@ app:
     access-token-minutes: ${JWT_ACCESS_MINUTES:30}
     refresh-token-days: ${JWT_REFRESH_DAYS:7}
     refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:false}
+    # Every backend start ends all staff and resident sessions, so open pages return to the sign-in page
+    sign-out-on-restart: ${SIGN_OUT_ON_RESTART:true}
     login-rate-limit-per-minute: ${LOGIN_RATE_LIMIT:10}
     data-key: ${DATA_ENCRYPTION_KEY:}
   super-admin:

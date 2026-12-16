@@ -17,4 +17,8 @@ public interface ResidentRefreshTokenRepository extends JpaRepository<ResidentRe
             UPDATE ResidentRefreshToken t SET t.revokedAt = :now
              WHERE t.residentId = :residentId AND t.revokedAt IS NULL""")
     int revokeAllForResident(@Param("residentId") Long residentId, @Param("now") Instant now);
+
+    @Modifying
+    @Query("UPDATE ResidentRefreshToken t SET t.expiresAt = :now WHERE t.revokedAt IS NULL AND t.expiresAt > :now")
+    int expireAll(@Param("now") Instant now);
 }

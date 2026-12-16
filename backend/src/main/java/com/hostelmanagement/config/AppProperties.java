@@ -75,7 +75,9 @@ public record AppProperties(
                             */
                            String residentOtpPepper,
                            @DefaultValue("30") int residentAccessTokenMinutes,
-                           @DefaultValue("30") int residentRefreshTokenDays) {
+                           @DefaultValue("30") int residentRefreshTokenDays,
+                           /** Every start ends all sessions, so open pages go back to sign-in. */
+                           @DefaultValue("false") boolean signOutOnRestart) {
 
         /** The configured OTP pepper, or the JWT secret when none is set. */
         public String otpPepper() {

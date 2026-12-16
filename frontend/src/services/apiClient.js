@@ -53,6 +53,25 @@ export async function restoreSession() {
   }
 }
 
+const askSession = () => axios.get(isResidentMode() ? '/api/resident/auth/session' : '/api/auth/session', { withCredentials: true });
+
+/**
+ * False only when the server says the session is over. An unreachable server (mid-restart) says nothing,
+ * so the user stays put until it answers. A refusal is asked twice: another tab may have just rotated the cookie.
+ */
+export async function isSessionAlive(retryAfterMs = 1500) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await askSession();
+      return true;
+    } catch (error) {
+      if (error?.response?.status !== 401) return true;
+      if (attempt === 0) await new Promise((resolve) => { setTimeout(resolve, retryAfterMs); });
+    }
+  }
+  return false;
+}
+
 export function refreshSession() {
   if (!refreshPromise) {
     const url = isResidentMode() ? '/api/resident/auth/refresh' : '/api/auth/refresh';

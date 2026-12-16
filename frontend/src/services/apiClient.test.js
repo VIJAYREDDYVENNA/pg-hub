@@ -66,3 +66,18 @@ test('with no session on either portal the original guess is kept', async () => 
   expect(axios.post).toHaveBeenCalledTimes(2);
   expect(client.getAuthMode()).toBe('staff');
 });
+
+test('a session is over only when the server refuses it twice', async () => {
+  const { client, axios } = loadClient('/payments');
+  axios.get = jest.fn().mockRejectedValue({ response: { status: 401 } });
+  await expect(client.isSessionAlive(0)).resolves.toBe(false);
+  expect(axios.get).toHaveBeenCalledTimes(2);
+});
+
+test('an unreachable server, or one refusal from a rotating cookie, keeps the user signed in', async () => {
+  const { client, axios } = loadClient('/payments');
+  axios.get = jest.fn().mockRejectedValue(new Error('Network Error'));
+  await expect(client.isSessionAlive(0)).resolves.toBe(true);
+  axios.get = jest.fn().mockRejectedValueOnce({ response: { status: 401 } }).mockResolvedValue({ status: 204 });
+  await expect(client.isSessionAlive(0)).resolves.toBe(true);
+});
