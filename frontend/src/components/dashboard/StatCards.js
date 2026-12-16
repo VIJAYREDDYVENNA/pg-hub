@@ -1,23 +1,23 @@
 import { Link } from 'react-router-dom';
 import { Ring } from '../common/Donut';
-import { money, number, percent } from '../../utils/format';
+import { number, percent } from '../../utils/format';
 import Icon from '../common/Icon';
 
-function Stat({ to, icon, cls, label, value, sub, money: isMoney, valueClass = '' }) {
+function Stat({ to, icon, cls, label, value, sub }) {
   return (
     <Link to={to} className="hh-stat" aria-label={`${label}: ${value}`}>
       <span className={`hh-stat-icon ${cls}`}><Icon className={`bi ${icon}`} /></span>
       <span className="min-w-0">
         <span className="hh-stat-label d-block">{label}</span>
-        <span className={`hh-stat-value d-block ${isMoney ? 'money' : ''} ${valueClass}`}>{value}</span>
+        <span className="hh-stat-value d-block">{value}</span>
         {sub && <span className="hh-stat-sub d-block">{sub}</span>}
       </span>
     </Link>
   );
 }
 
-/** The eight headline metrics. All values come from /api/dashboard/summary. */
-export default function StatCards({ s, canPay }) {
+/** The occupancy figures; money is in MoneyStrip. All values come from /api/dashboard/summary. */
+export default function StatCards({ s }) {
   const v = (x) => (s ? x : '…');
   const vacantPct = s && s.totalBeds ? percent((s.vacantBeds * 100) / s.totalBeds) : '';
   return (
@@ -39,14 +39,6 @@ export default function StatCards({ s, canPay }) {
         sub={s && `(${vacantPct}) · ${s.reservedBeds} reserved`} />
       <Stat to="/vacancies?days=7" icon="bi-box-seam-fill" cls="ic-yellow" label="Vacating Soon (next 7 days)" value={v(number(s?.vacating7Days))}
         sub={s && `${s.vacating30Days} in next 30 days`} />
-      {canPay && (
-        <Stat to="/payments?tab=invoices&status=DUE_TODAY" icon="bi-receipt-cutoff" cls="ic-red" label="Today's Pending Payments" money
-          value={v(money(s?.dueToday?.amount))} valueClass="text-danger" sub={s?.dueToday && `(${s.dueToday.count} invoice${s.dueToday.count === 1 ? '' : 's'})`} />
-      )}
-      {canPay && (
-        <Stat to="/payments?tab=invoices&status=OVERDUE" icon="bi-exclamation-diamond-fill" cls="ic-solid-red" label="Overdue Payments" money
-          value={v(money(s?.overdue?.amount))} valueClass="text-danger" sub={s?.overdue && `(${s.overdue.count} invoice${s.overdue.count === 1 ? '' : 's'})`} />
-      )}
     </div>
   );
 }

@@ -1,11 +1,22 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { api } from '../../../src/api';
 import { useAuth } from '../../../src/auth';
 import { money } from '../../../src/format';
 import { useLoad } from '../../../src/hooks';
 import { HostelPicker, useHostels } from '../../../src/staff';
+import { colors } from '../../../src/theme';
 import { Async, Card, Detail, Heading, Item, Muted, Screen, Title } from '../../../src/ui';
+
+function Figure({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <View style={[styles.figure, { borderLeftColor: color }]}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.value, { color }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+    </View>
+  );
+}
 
 export default function Dashboard() {
   const { user, can } = useAuth();
@@ -21,6 +32,20 @@ export default function Dashboard() {
       <Async state={state}>
         {(d) => (
           <>
+            {can('PAYMENT_VIEW') && (
+              <Card onPress={() => router.push('/staff/money')}>
+                <Heading>Money</Heading>
+                <View style={styles.row}>
+                  <Figure label="Collected today" value={money(d.todayCollections)} color={colors.success} />
+                  <Figure label="This month" value={money(d.monthCollections)} color={colors.success} />
+                </View>
+                <View style={styles.row}>
+                  <Figure label={`Due today (${d.dueToday?.count ?? 0})`} value={money(d.dueToday?.amount)} color={colors.primaryDeep} />
+                  <Figure label={`Overdue (${d.overdue?.count ?? 0})`} value={money(d.overdue?.amount)} color={colors.danger} />
+                </View>
+                <Detail label="Total outstanding" value={money(d.totalOutstanding)} />
+              </Card>
+            )}
             <Card onPress={() => router.push('/staff/hostels')}>
               <Heading>Occupancy</Heading>
               <Detail label="Occupied beds" value={`${d.occupiedBeds} of ${d.totalBeds} (${d.occupancyPercent}%)`} />
@@ -28,16 +53,6 @@ export default function Dashboard() {
               <Detail label="Leaving in 30 days" value={String(d.vacating30Days)} />
               <Muted>Tap to see rooms and beds</Muted>
             </Card>
-            {can('PAYMENT_VIEW') && (
-              <Card onPress={() => router.push('/staff/money')}>
-                <Heading>Money</Heading>
-                <Detail label="Collected today" value={money(d.todayCollections)} />
-                <Detail label="Collected this month" value={money(d.monthCollections)} />
-                <Detail label="Due today" value={`${money(d.dueToday?.amount)} (${d.dueToday?.count ?? 0})`} />
-                <Detail label="Overdue" value={`${money(d.overdue?.amount)} (${d.overdue?.count ?? 0})`} />
-                <Detail label="Outstanding" value={money(d.totalOutstanding)} />
-              </Card>
-            )}
             {d.pendingVacateRequests > 0 && can('RESIDENT_VIEW') && (
               <Item icon="exit-outline" title="Leaving requests" subtitle={`${d.pendingVacateRequests} waiting`}
                 onPress={() => router.push('/staff/vacate')} />
@@ -48,3 +63,10 @@ export default function Dashboard() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  figure: { flex: 1, borderLeftWidth: 4, paddingLeft: 8, paddingVertical: 4 },
+  label: { fontSize: 12, color: colors.muted },
+  value: { fontSize: 20, fontWeight: '700' },
+});

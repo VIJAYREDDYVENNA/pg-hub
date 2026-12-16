@@ -5,6 +5,7 @@ import { dashboardApi } from '../services/endpoints';
 import { useAuth } from '../context/AuthContext';
 import { useHostels } from '../context/HostelContext';
 import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
+import MoneyStrip from '../components/dashboard/MoneyStrip';
 import StatCards from '../components/dashboard/StatCards';
 import HostelCard from '../components/dashboard/HostelCard';
 import BuildingView from '../components/building/BuildingView';
@@ -65,7 +66,9 @@ export default function DashboardPage() {
         )}
       </section>
 
-      <StatCards s={s} canPay={can('PAYMENT_VIEW')} />
+      {can('PAYMENT_VIEW') && <MoneyStrip s={s} />}
+
+      <StatCards s={s} />
 
       {/* Alerts sit under the quick actions and stretch to end level with the cards on the left. */}
       <div className="row g-3 mb-3">
