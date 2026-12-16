@@ -13,7 +13,7 @@ import Icon from '../../components/common/Icon';
  * backend returns a list to choose from once the code has been checked.
  */
 export default function ResidentLoginPage() {
-  const { requestResidentCode, verifyResidentCode, selectResidentProfile, devResidentSignIn } = useAuth();
+  const { requestResidentCode, verifyResidentCode, selectResidentProfile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -110,23 +110,23 @@ export default function ResidentLoginPage() {
             <input id="code" className="form-control form-control-lg text-center" inputMode="numeric"
               autoComplete="one-time-code" maxLength={6} value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required />
-            {/* Only ever present when messages are simulated, i.e. in development. */}
+            {/* Only ever present outside production: a test number, or messages are simulated. */}
             {challenge?.devCode && (
               <div className="alert alert-warning py-2 mt-2 small" role="status">
                 <Icon className="bi bi-cone-striped me-1" />
-                Messages are simulated, so nothing was actually sent. Your code is
+                Test sign-in: nothing was sent to this number. Your code is
                 {' '}<strong>{challenge.devCode}</strong>.
               </div>
             )}
             <button className="btn btn-primary w-100 mt-3" disabled={busy || code.length < 6}>
               {busy ? 'Checking…' : 'Sign in'}
             </button>
-            <div className="d-flex justify-content-between mt-3 small">
-              <button type="button" className="btn btn-link p-0"
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
+              <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none text-nowrap"
                 onClick={() => { setStep('mobile'); setCode(''); }}>
                 Change number
               </button>
-              <button type="button" className="btn btn-link p-0" disabled={resendIn > 0 || busy}
+              <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none text-nowrap" disabled={resendIn > 0 || busy}
                 onClick={askForCode}>
                 {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
               </button>
@@ -154,75 +154,7 @@ export default function ResidentLoginPage() {
             <Icon className="bi bi-arrow-left me-1" />Back to sign in
           </Link>
         </div>
-
-        <DevSignIn onSignIn={devResidentSignIn} onDone={() => navigate('/resident', { replace: true })}
-          onError={setError} />
       </div>
     </AuthShell>
-  );
-}
-
-/**
- * A way in while WhatsApp codes cannot actually be delivered — a Meta authentication template has to be
- * approved first. The endpoint behind this 404s unless `app.resident-portal.dev-login` is on and the
- * profile is not prod, so in a real deployment this renders nothing at all.
- *
- * Only residents a manager or owner has already given access to are listed: the supervisor's decision is
- * still part of what you are testing, it is only the code that is skipped.
- */
-function DevSignIn({ onSignIn, onDone, onError }) {
-  const [residents, setResidents] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    residentPortalApi.devResidents()
-      .then((list) => { if (live) setResidents(list); })
-      .catch(() => { if (live) setResidents(null); });
-    return () => { live = false; };
-  }, []);
-
-  if (residents === null) return null;
-
-  const signIn = async (residentId) => {
-    setBusy(true);
-    try {
-      await onSignIn(residentId);
-      onDone();
-    } catch (e) {
-      onError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="mt-4 pt-3 border-top">
-      <div className="d-flex align-items-center gap-2 small text-muted-hh mb-2">
-        <Icon className="bi bi-cone-striped" />
-        <span><strong>Developer sign-in.</strong> No code is checked. Not available in production.</span>
-      </div>
-      {residents.length === 0 ? (
-        <p className="small text-muted-hh mb-0">
-          No resident has app access yet. Open a resident in the main app, go to the <strong>Stay</strong>
-          {' '}tab and turn on <strong>Resident app</strong> — that is what a supervisor does — then come back here.
-        </p>
-      ) : (
-        <div className="list-group">
-          {residents.map((r) => (
-            <button key={r.residentId} type="button" className="list-group-item list-group-item-action py-2"
-              disabled={busy} onClick={() => signIn(r.residentId)}>
-              <div className="fw-semibold">
-                {r.fullName}
-                {r.readOnly && <span className="badge hh-badge hh-badge-secondary ms-2">checked out</span>}
-              </div>
-              <div className="small text-muted-hh">
-                {r.hostelName}{r.roomNumber ? ` · Room ${r.roomNumber}` : ''} · {r.mobile}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }

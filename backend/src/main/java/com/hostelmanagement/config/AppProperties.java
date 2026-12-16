@@ -30,8 +30,12 @@ public record AppProperties(
      * or owner has granted that resident access, so the real onboarding path is what gets tested; only the
      * delivery of the code is skipped. It is off unless switched on, lists resident names and numbers, and
      * {@link ProfileGuard} refuses to start the application if it is ever enabled under {@code prod}.
+     *
+     * <p>{@code testCodes} is for trying the app with made-up residents: for a number that cannot be a real Indian
+     * mobile (it starts with 0 to 5) nothing is sent and the code is shown on the sign-in screen. Never under
+     * {@code prod}.
      */
-    public record ResidentPortal(@DefaultValue("false") boolean devLogin) {
+    public record ResidentPortal(@DefaultValue("false") boolean devLogin, @DefaultValue("false") boolean testCodes) {
     }
 
     /**

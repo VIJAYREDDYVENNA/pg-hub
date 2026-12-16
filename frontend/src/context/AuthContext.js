@@ -92,13 +92,6 @@ export function AuthProvider({ children }) {
     return finishResidentSignIn(data, setAccessToken, setExpired, setUser);
   }, []);
 
-  /** Development only: signs in as a resident without a code. The endpoint 404s unless switched on. */
-  const devResidentSignIn = useCallback(async (residentId) => {
-    setAuthMode('resident');
-    const data = await residentPortalApi.devSignIn(residentId);
-    return finishResidentSignIn(data, setAccessToken, setExpired, setUser);
-  }, []);
-
   const logout = useCallback(async () => {
     const resident = !!user?.roles?.includes('RESIDENT');
     try {
@@ -124,7 +117,6 @@ export function AuthProvider({ children }) {
     requestResidentCode,
     verifyResidentCode,
     selectResidentProfile,
-    devResidentSignIn,
     isOwner: !!user?.roles?.includes('OWNER'),
     isManager: !!user?.roles?.includes('MANAGER'),
     isSuperAdmin: !!user?.roles?.includes('SUPER_ADMIN'),
@@ -132,7 +124,7 @@ export function AuthProvider({ children }) {
     // Residents hold no permissions at all, so this is false for them, which is what we want.
     can: (perm) => can(user, perm),
   }), [user, initializing, expired, signIn, logout, reloadUser,
-    requestResidentCode, verifyResidentCode, selectResidentProfile, devResidentSignIn]);
+    requestResidentCode, verifyResidentCode, selectResidentProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

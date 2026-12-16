@@ -46,6 +46,10 @@ public class ProfileGuard {
             throw new IllegalStateException("app.resident-portal.dev-login must not be enabled under the prod "
                     + "profile: it signs in as any resident without a one-time code.");
         }
+        if (isProd() && env.getProperty("app.resident-portal.test-codes", Boolean.class, false)) {
+            throw new IllegalStateException("app.resident-portal.test-codes must not be enabled under the prod "
+                    + "profile: it shows one-time codes on the sign-in screen.");
+        }
         if (isProd()) {
             verifyProduction();
         }

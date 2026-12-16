@@ -31,25 +31,18 @@ about is what gets tested.
 1. **Read the code off the screen.** With a simulated provider the login page shows the `devCode`
    returned by `/api/resident/auth/otp`; type it in and sign in normally. This exercises the whole real
    flow.
-2. **Developer sign-in.** `app.resident-portal.dev-login` (on in the `dev` profile, off everywhere
-   else) adds a panel to the bottom of `/resident/code` listing residents who have access, and signs
-   in as the one you pick with no code at all. Useful for jumping straight back in.
+2. **Test numbers.** With `app.resident-portal.test-codes` on (the `dev` profile), a resident whose mobile
+   cannot be real (it starts with 0 to 5) is sent nothing, even when WhatsApp is live; the code is shown on the
+   sign-in screen. A real number (6 to 9) gets the code on WhatsApp and it is never shown. Set
+   `RESIDENT_TEST_CODES=false` to turn this off. `ProfileGuard` refuses to start under `prod` with it on.
+   The resident still needs app access.
 
 A third option once you are in at all: set a password from **My stay → Password**, after which the
 resident signs in at `/login` with their mobile number like anyone else, no code involved.
 
-Both are hard-gated:
-
-* `GET /api/resident/auth/dev/residents` and `POST /api/resident/auth/dev/sign-in` answer **404** when
-  the switch is off — reported as missing rather than forbidden, so nothing reveals they exist. The
-  login page hides the panel when the list 404s, so a real deployment renders nothing.
-* They refuse to work under the `prod` profile whatever the switch says, and `ProfileGuard` **stops the
-  application from starting** if the switch is on under `prod`, so a misconfiguration is loud.
-* The shortcut goes through the same `startSession`, so it cannot grant what the real path would
-  refuse: withdrawn access, a suspended owner, an expired grace window and a missing plan feature are
-  all still rejected. `ResidentDevLoginEnabledTest` pins that.
-
-To turn the shortcut off locally, set `RESIDENT_DEV_LOGIN=false`.
+The API also has a sign-in with no code at all (`/api/resident/auth/dev/*`). It is off unless
+`RESIDENT_DEV_LOGIN=true`, answers 404 when off, never works under `prod`, and the web app no longer
+shows it.
 
 ## One sign-in for everybody
 

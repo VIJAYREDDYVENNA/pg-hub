@@ -110,13 +110,17 @@ public class ResidentOtpService {
         row.setCreatedIp(clientIp);
         codes.save(row);
 
-        if (!candidates.isEmpty()) {
+        // A made-up number has no phone behind it: show the code instead of asking the provider to send it.
+        boolean testNumber = !candidates.isEmpty() && testCodeFor(mobile);
+        if (testNumber) {
+            log.debug("Resident sign-in code for a test number is shown on screen, not sent");
+        } else if (!candidates.isEmpty()) {
             deliver(mobile, code);
         } else {
             log.debug("Resident sign-in code requested for a number with no portal access");
         }
         return new Challenge(challengeId, CODE_TTL.toSeconds(), RESEND_INTERVAL.toSeconds(),
-                devCode(code, candidates.isEmpty()));
+                testNumber ? code : devCode(code, candidates.isEmpty()));
     }
 
     /**
@@ -233,6 +237,16 @@ public class ResidentOtpService {
             throw ApiException.badRequest("Enter your mobile number");
         }
         return whatsApp.normalizePhone(rawMobile);
+    }
+
+    /**
+     * True for a number that cannot be a real Indian mobile (those start with 6 to 9), when test codes are
+     * switched on. Never under {@code prod}. A real number is only ever sent its code.
+     */
+    private boolean testCodeFor(String mobile) {
+        return props.residentPortal().testCodes()
+                && !environment.acceptsProfiles(Profiles.of("prod"))
+                && mobile.matches("91[0-5]\\d{9}");
     }
 
     /**

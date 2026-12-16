@@ -220,9 +220,6 @@ export function createApi(api) {
    */
   const residentPortalApi = {
     requestCode: (mobile) => post('/resident/auth/otp', { mobile }),
-    // Development only; 404 when the switch is off, which is how the UI knows to hide the panel.
-    devResidents: () => get('/resident/auth/dev/residents'),
-    devSignIn: (residentId) => post('/resident/auth/dev/sign-in', { residentId }),
     verifyCode: (challengeId, code) => post('/resident/auth/verify', { challengeId, code }),
     selectProfile: (challengeId, selectionToken, residentId) =>
       post('/resident/auth/select', { challengeId, selectionToken, residentId }),

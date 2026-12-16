@@ -69,9 +69,9 @@ export default function CodeSignIn() {
       <>
         <Field label="Six-digit code" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
           keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
-        {/* Only ever present when messages are simulated, i.e. in development. */}
+        {/* Only ever present outside production: a test number, or messages are simulated. */}
         {!!challenge.devCode && (
-          <Note kind="warning">Messages are simulated, so nothing was actually sent. Your code is {challenge.devCode}.</Note>
+          <Note kind="warning">Test sign-in: nothing was sent to this number. Your code is {challenge.devCode}.</Note>
         )}
         <Button title="Sign in" loading={busy} disabled={code.length < 6} onPress={verify} />
         <Button variant="link" title="Change number" onPress={() => { setChallenge(null); setCode(''); }} />

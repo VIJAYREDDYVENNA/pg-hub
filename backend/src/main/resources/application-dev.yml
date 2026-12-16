@@ -11,10 +11,10 @@ app:
     email: ${SUPER_ADMIN_EMAIL:superadmin@hostelhub.dev}
     password: ${SUPER_ADMIN_PASSWORD:Admin@12345}
   resident-portal:
-    # Lets you sign in to the resident app as a chosen resident without waiting for a WhatsApp code.
-    # Only residents a manager or owner has already given access to are listed, so the onboarding path
-    # is still what gets tested. ProfileGuard refuses to start under the prod profile with this on.
-    dev-login: ${RESIDENT_DEV_LOGIN:true}
+    # Made-up mobile numbers (starting 0 to 5) are sent nothing; their sign-in code is shown on screen.
+    test-codes: ${RESIDENT_TEST_CODES:true}
+    # Signs in as any resident with no code at all. Off unless you ask for it; the app has no button for it.
+    dev-login: ${RESIDENT_DEV_LOGIN:false}
 
 logging:
   level:
