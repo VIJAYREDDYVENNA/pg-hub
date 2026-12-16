@@ -1,3 +1,4 @@
+import { COMPLAINT_CATEGORIES as CATEGORIES } from '@hostelhub/shared/constants';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import useApi from '../../hooks/useApi';
@@ -12,7 +13,6 @@ import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../services/apiClient';
 import { dateTime } from '../../utils/format';
 
-const CATEGORIES = ['Electrical', 'Plumbing', 'Furniture', 'Cleaning', 'Internet', 'Appliance', 'Other'];
 
 export default function ResidentComplaintsPage() {
   const { user } = useAuth();
