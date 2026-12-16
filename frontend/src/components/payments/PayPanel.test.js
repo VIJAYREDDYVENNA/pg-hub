@@ -169,3 +169,21 @@ describe('mode notice', () => {
   });
 });
 
+
+test('a Razorpay payment still being captured is rechecked without the payer doing anything', async () => {
+  window.Razorpay = jest.fn(function checkout(options) {
+    this.open = () => options.handler({ razorpay_order_id: 'order_1', razorpay_payment_id: 'pay_1', razorpay_signature: 's' });
+  });
+  const api = {
+    createOrder: jest.fn().mockResolvedValue({ attemptId: 5, checkout: { provider: 'razorpay', orderId: 'order_1', amount: 600000 } }),
+    confirm: jest.fn().mockResolvedValue(attempt('PENDING')),
+    refresh: jest.fn().mockResolvedValueOnce(attempt('PENDING')).mockResolvedValue(attempt('SUCCEEDED', { receiptNumber: 'RCP-2026-00009' })),
+  };
+  render(<ToastProvider><PayPanel api={api} balance={6000} gateway={GATEWAY} recheckMs={1} /></ToastProvider>);
+
+  await userEvent.setup().click(screen.getByTestId('pay-submit'));
+
+  expect(await screen.findByText(/RCP-2026-00009/)).toBeInTheDocument();
+  expect(api.refresh).toHaveBeenCalledTimes(2);
+  delete window.Razorpay;
+});

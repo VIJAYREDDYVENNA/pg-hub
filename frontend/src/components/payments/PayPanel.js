@@ -81,7 +81,7 @@ const RESULT_UI = {
  * signed-in staff and residents on a pay link. Success is only ever shown after the backend verified the payment with
  * the provider; the browser's own "success" callback is just a trigger for that verification.
  */
-export default function PayPanel({ api, balance, gateway, onPaid, onChanged }) {
+export default function PayPanel({ api, balance, gateway, onPaid, onChanged, recheckMs = 2000 }) {
   const balancePaise = toPaise(balance);
   const minPaise = toPaise(gateway?.minPartialAmount ?? 100);
   const partialAllowed = gateway?.partialPayments !== false && balancePaise > minPaise;
@@ -115,7 +115,14 @@ export default function PayPanel({ api, balance, gateway, onPaid, onChanged }) {
   const verify = async (fields) => {
     setBusy(true);
     try {
-      finish(await api.confirm(orderRef.current.checkout.orderId, fields));
+      let attempt = await api.confirm(orderRef.current.checkout.orderId, fields);
+      // Razorpay can report a payment as authorised a moment before capturing it. Ask again for a few seconds
+      // rather than leaving the payer on "waiting", which matters most when no webhook can reach the server.
+      for (let i = 0; i < 5 && attempt?.status === 'PENDING' && orderRef.current.checkout.provider === 'razorpay'; i += 1) {
+        await new Promise((resolve) => { setTimeout(resolve, recheckMs); });
+        attempt = await api.refresh(attempt.id).catch(() => attempt);
+      }
+      finish(attempt);
     } catch (e) {
       setResult({ kind: 'error', message: errorMessage(e), attempt: { id: orderRef.current?.attemptId } });
     } finally {
