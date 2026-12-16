@@ -34,6 +34,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     List<Invoice> findRentAfter(@Param("admissionId") Long admissionId, @Param("after") LocalDate after,
                                 @Param("statuses") Collection<String> statuses);
 
-    @Query("SELECT i FROM Invoice i WHERE i.status IN ('PENDING','PARTIALLY_PAID') AND i.dueDate < :today")
-    List<Invoice> findNewlyOverdue(@Param("today") LocalDate today);
+    /** Past-due invoices with a balance, including ones already marked OVERDUE: those may still need the late fee. */
+    @Query("SELECT i FROM Invoice i WHERE i.status IN ('PENDING','PARTIALLY_PAID','OVERDUE') AND i.dueDate < :today")
+    List<Invoice> findPastDue(@Param("today") LocalDate today);
 }

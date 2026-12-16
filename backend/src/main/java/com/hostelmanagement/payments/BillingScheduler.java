@@ -55,10 +55,10 @@ public class BillingScheduler {
                 log.error("Nightly billing failed for owner {}; other owners are not affected", ownerId, e);
             }
         }
-        log.info("Nightly billing: {} rent invoice(s) created, {} invoice(s) marked overdue", totals[0], totals[1]);
+        log.info("Nightly billing: {} rent invoice(s) created, {} overdue invoice(s) checked", totals[0], totals[1]);
     }
 
-    /** @return rent invoices created and invoices marked overdue. */
+    /** @return rent invoices created and overdue invoices checked. */
     private int[] billOwner(Long ownerId, LocalDate today) {
         int created = 0;
         Set<Long> hostels = new HashSet<>(
@@ -70,7 +70,7 @@ public class BillingScheduler {
         }
         var settings = settingsService.forOwner(ownerId);
         int overdue = 0;
-        for (Invoice inv : invoiceRepository.findNewlyOverdue(today)) {
+        for (Invoice inv : invoiceRepository.findPastDue(today)) {
             if (!ownerId.equals(inv.getOwnerId())) {
                 continue;
             }
