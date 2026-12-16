@@ -49,3 +49,20 @@ test('signing in switches the mode, so the next refresh follows the portal just 
   await client.refreshSession();
   expect(axios.post).toHaveBeenCalledWith('/api/resident/auth/refresh', null, { withCredentials: true });
 });
+
+test('a signed-in resident opening "/" is restored through the resident endpoint', async () => {
+  const { client, axios } = loadClient('/');
+  axios.post.mockImplementation((url) => (url === '/api/auth/refresh'
+    ? Promise.reject({ response: { status: 401 } })
+    : Promise.resolve({ data: { accessToken: 'r' } })));
+  await expect(client.restoreSession()).resolves.toEqual({ accessToken: 'r' });
+  expect(client.getAuthMode()).toBe('resident');
+});
+
+test('with no session on either portal the original guess is kept', async () => {
+  const { client, axios } = loadClient('/');
+  axios.post.mockRejectedValue({ response: { status: 401 } });
+  await expect(client.restoreSession()).rejects.toBeTruthy();
+  expect(axios.post).toHaveBeenCalledTimes(2);
+  expect(client.getAuthMode()).toBe('staff');
+});

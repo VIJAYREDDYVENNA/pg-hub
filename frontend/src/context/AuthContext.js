@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi, residentPortalApi } from '../services/endpoints';
-import { refreshSession, setAccessToken, setAuthMode, setSessionExpiredHandler } from '../services/apiClient';
+import { restoreSession, setAccessToken, setAuthMode, setSessionExpiredHandler } from '../services/apiClient';
 
 const AuthContext = createContext(null);
 
@@ -11,9 +11,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     setSessionExpiredHandler(() => { setUser(null); setExpired(true); });
-    // Restore the session from the HttpOnly refresh cookie (if any) on page load. apiClient has already
-    // worked out from the URL which portal this is, so this hits the right refresh endpoint.
-    refreshSession()
+    // Restore the session from the HttpOnly refresh cookie (if any) on page load, staff or resident.
+    restoreSession()
       .then((data) => setUser(data.user || toResidentUser(data.resident)))
       .catch(() => setUser(null))
       .finally(() => setInitializing(false));

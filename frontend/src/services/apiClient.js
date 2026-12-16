@@ -33,6 +33,26 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+/**
+ * Restores a session on page load. The URL is only a guess at the portal (a resident opening "/" or the
+ * installed app looks like staff), so if that refresh cookie is refused the other portal's is tried.
+ */
+export async function restoreSession() {
+  const guess = authMode;
+  try {
+    return await refreshSession();
+  } catch (error) {
+    if (!error?.response) throw error;
+    authMode = guess === 'resident' ? 'staff' : 'resident';
+    try {
+      return await refreshSession();
+    } catch (otherError) {
+      authMode = guess;
+      throw otherError;
+    }
+  }
+}
+
 export function refreshSession() {
   if (!refreshPromise) {
     const url = isResidentMode() ? '/api/resident/auth/refresh' : '/api/auth/refresh';
