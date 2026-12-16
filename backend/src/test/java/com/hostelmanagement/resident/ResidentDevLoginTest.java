@@ -70,6 +70,6 @@ class ResidentDevLoginTest extends PaymentIntegrationTestBase {
     private ProfileGuard guardFor(String profile, boolean devLogin) {
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles(profile);
-        return new ProfileGuard(env, devLogin);
+        return new ProfileGuard(com.hostelmanagement.config.ProfileGuardTest.productionReady(env), devLogin);
     }
 }
