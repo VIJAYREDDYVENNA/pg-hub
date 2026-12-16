@@ -37,7 +37,7 @@ import java.util.UUID;
 public class ResidentOtpService {
 
     private static final int CODE_DIGITS = 6;
-    private static final Duration CODE_TTL = Duration.ofMinutes(5);
+    private static final Duration CODE_TTL = Duration.ofMinutes(10);
     private static final Duration RESEND_INTERVAL = Duration.ofSeconds(60);
     private static final int MAX_PER_HOUR = 5;
     private static final int MAX_VERIFY_ATTEMPTS = 5;

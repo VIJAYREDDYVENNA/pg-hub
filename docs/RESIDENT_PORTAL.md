@@ -131,7 +131,7 @@ Only three events revoke refresh tokens outright — access withdrawn, mobile ch
 |---|---|
 | Code | 6 digits, `SecureRandom`, zero-padded |
 | Stored as | `HMAC-SHA256(pepper, challengeId + ":" + code)` |
-| Life | 5 minutes, single use |
+| Life | 10 minutes, single use |
 | Verify attempts | 5, then the challenge is spent and the number is locked for 15 minutes |
 | Resend | no sooner than 60s; at most 5 per number per hour (counted in the database) |
 | Per-IP | 10 requests/minute via `LoginRateLimiter` |
