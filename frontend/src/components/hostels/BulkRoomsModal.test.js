@@ -1,5 +1,6 @@
 import {
   nextRoomNumber, buildRooms, buildRoomsFromGroups, suggestStartNumber, pricingFromRooms,
+  mergePricing,
 } from './BulkRoomsModal';
 
 describe('nextRoomNumber', () => {
@@ -119,6 +120,39 @@ describe('pricingFromRooms', () => {
   test('a missing price stays empty rather than becoming a stray zero', () => {
     const { byType } = pricingFromRooms([{ roomType: 'Deluxe', totalBeds: 4, monthlyRentPerBed: null }]);
     expect(byType.deluxe.monthlyRentPerBed).toBe('');
+  });
+});
+
+describe('mergePricing', () => {
+  const hostel = pricingFromRooms([
+    { roomType: 'Double', totalBeds: 2, monthlyRentPerBed: '12000.00', securityDeposit: '5000.00' },
+    { roomType: 'Double', totalBeds: 2, monthlyRentPerBed: '12000.00', securityDeposit: '5000.00' },
+    { roomType: 'Triple', totalBeds: 3, monthlyRentPerBed: '9000.00', securityDeposit: '4000.00' },
+  ]);
+
+  test('an empty floor is priced from the rest of the hostel', () => {
+    const book = mergePricing(pricingFromRooms([]), hostel);
+    expect(book.byType.double.monthlyRentPerBed).toBe('12000');
+    expect(book.byType.triple.securityDeposit).toBe('4000');
+    expect(book.commonType).toBe('Double');
+    expect(book.fromFloor).toBe(false);
+  });
+
+  test("the floor's own rooms win where both know a sharing type", () => {
+    const floor = pricingFromRooms([
+      { roomType: 'Double', totalBeds: 2, monthlyRentPerBed: '14000.00', securityDeposit: '6000.00' },
+    ]);
+    const book = mergePricing(floor, hostel);
+    expect(book.byType.double.monthlyRentPerBed).toBe('14000');
+    // A type the floor has never had still falls back to the hostel.
+    expect(book.byType.triple.monthlyRentPerBed).toBe('9000');
+    expect(book.fromFloor).toBe(true);
+  });
+
+  test('a hostel with no rooms at all prices nothing', () => {
+    const book = mergePricing(pricingFromRooms([]), pricingFromRooms([]));
+    expect(book.byType).toEqual({});
+    expect(book.commonType).toBeNull();
   });
 });
 

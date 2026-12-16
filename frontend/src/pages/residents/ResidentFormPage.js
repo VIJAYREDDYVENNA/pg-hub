@@ -3,8 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import PageHeader from '../../components/common/PageHeader';
 import FormField, { applyServerErrors } from '../../components/common/FormField';
+import IdDocumentFiles from '../../components/residents/IdDocumentFiles';
+import AdmitModal from '../../components/residents/AdmitModal';
 import { ErrorState, LoadingState } from '../../components/common/States';
-import { GENDERS, ID_TYPES } from '../../components/residents/ResidentBits';
+import {
+  GENDERS, ID_TYPES, OccupationField, SameAsEmergencyCheck, useSameAsEmergency,
+} from '../../components/residents/ResidentBits';
 import { useAuth } from '../../context/AuthContext';
 import { useHostels } from '../../context/HostelContext';
 import { useToast } from '../../context/ToastContext';
@@ -59,9 +63,13 @@ export default function ResidentFormPage() {
   const [profile, setProfile] = useState(null);
   const [formError, setFormError] = useState(null);
   const [created, setCreated] = useState(null);
-  const { register, handleSubmit, reset, setError, setValue, getValues, formState: { errors, isSubmitting } } = useForm({
+  // An ID scan chosen before the resident exists; uploaded the moment they do.
+  const [pendingDoc, setPendingDoc] = useState(null);
+  const [admitting, setAdmitting] = useState(null);
+  const { register, handleSubmit, reset, setError, setValue, getValues, watch, formState: { errors, isSubmitting } } = useForm({
     defaultValues: emptyForm(selectedHostelId),
   });
+  const { same: sameGuardian, setSame: setSameGuardian } = useSameAsEmergency(watch, setValue);
 
   useEffect(() => { document.title = `${isEdit ? 'Edit resident' : 'Add resident'} · HostelHub`; }, [isEdit]);
 
@@ -74,6 +82,12 @@ export default function ResidentFormPage() {
     } catch (e) { setLoadError(e); } finally { setLoading(false); }
   };
   useEffect(() => { if (isEdit) load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // After an upload, only the document list is re-read: a full `load()` would reset the form and take
+  // with it everything typed but not yet saved.
+  const refreshDocs = async () => {
+    try { setProfile(await residentApi.get(id)); } catch { /* the upload itself already reported */ }
+  };
 
   // Default the hostel once the list is available (create mode).
   useEffect(() => {
@@ -93,6 +107,16 @@ export default function ResidentFormPage() {
       } else {
         const res = await residentApi.create(body);
         notify(`${res.fullName || body.fullName} added.`);
+        // The resident is saved either way: a scan that fails to upload is said so plainly and can be
+        // added from the profile, rather than failing the whole registration.
+        if (pendingDoc) {
+          try {
+            await residentApi.uploadDocument(res.id, pendingDoc, 'ID_PROOF');
+            setPendingDoc(null);
+          } catch (ex) {
+            notify(`${errorMessage(ex)} The ID scan was not uploaded; add it from the profile.`, 'danger');
+          }
+        }
         setCreated(res);
         window.scrollTo(0, 0);
       }
@@ -119,11 +143,17 @@ export default function ResidentFormPage() {
           <h2 className="h5 fw-bold mt-2">{created.fullName} is registered</h2>
           <p className="text-muted-hh">They are not in a bed yet. Admit them now, or open the profile to upload documents first.</p>
           <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
+            {can('RESIDENT_MANAGE') && (
+              <button type="button" className="btn btn-primary" onClick={() => setAdmitting(created)}>
+                <Icon className="bi bi-door-open me-1" />Admit to a bed</button>
+            )}
             <Link to={`/residents/${created.id}`} className="btn btn-light"><Icon className="bi bi-person-vcard me-1" />Go to profile</Link>
             <button type="button" className="btn btn-light" onClick={() => { setCreated(null); reset(emptyForm(getValues('hostelId'))); }}>
               <Icon className="bi bi-plus-lg me-1" />Add another</button>
           </div>
         </div>
+        <AdmitModal show={!!admitting} resident={admitting} onClose={() => setAdmitting(null)}
+          onDone={() => { setAdmitting(null); navigate(`/residents/${created.id}`); }} />
       </>
     );
   }
@@ -147,8 +177,7 @@ export default function ResidentFormPage() {
             rules={{ required: 'Select a hostel' }} /></div>
           <div className="col-6 col-md-4"><FormField label="Date of birth" name="dateOfBirth" type="date" max={today()} register={register} errors={errors} /></div>
           <div className="col-6 col-md-4"><FormField label="Gender" name="gender" as="select" options={withCurrent(GENDERS, profile?.gender)} register={register} errors={errors} /></div>
-          <div className="col-md-4"><FormField label="Occupation" name="occupation" register={register} errors={errors} placeholder="Student, IT professional…"
-            rules={{ maxLength: { value: 100, message: 'Max 100 characters' } }} /></div>
+          <div className="col-md-4"><OccupationField register={register} errors={errors} watch={watch} setValue={setValue} /></div>
         </Section>
 
         <Section title="Contact" icon="bi-telephone">
@@ -166,16 +195,20 @@ export default function ResidentFormPage() {
           <div className="col-md-6"><FormField label="Emergency contact name" name="emergencyContactName" register={register} errors={errors} /></div>
           <div className="col-md-6"><FormField label="Emergency contact phone" name="emergencyContactPhone" type="tel" inputMode="tel" register={register} errors={errors}
             rules={{ pattern: OPT_PHONE }} /></div>
-          <div className="col-md-4"><FormField label="Guardian name" name="guardianName" register={register} errors={errors} /></div>
+          <div className="col-12"><SameAsEmergencyCheck same={sameGuardian} setSame={setSameGuardian} /></div>
+          <div className="col-md-4"><FormField label="Guardian name" name="guardianName" register={register} errors={errors}
+            disabled={sameGuardian} /></div>
           <div className="col-md-4"><FormField label="Guardian phone" name="guardianPhone" type="tel" inputMode="tel" register={register} errors={errors}
-            rules={{ pattern: OPT_PHONE }} /></div>
+            disabled={sameGuardian} rules={{ pattern: OPT_PHONE }} /></div>
           <div className="col-md-4"><FormField label="Relation" name="guardianRelation" register={register} errors={errors} placeholder="Father, Mother…" /></div>
         </Section>
 
         <Section title="ID document" icon="bi-person-vcard">
           <div className="col-md-6"><FormField label="Document type" name="idDocumentType" as="select" options={withCurrent(ID_TYPES, profile?.idDocumentType)} register={register} errors={errors} /></div>
           <div className="col-md-6"><FormField label="Document number" name="idDocumentNumber" register={register} errors={errors}
-            rules={{ maxLength: { value: 60, message: 'Max 60 characters' } }} help="Upload scans from the resident's profile after saving." /></div>
+            rules={{ maxLength: { value: 60, message: 'Max 60 characters' } }} /></div>
+          <IdDocumentFiles residentId={isEdit ? id : null} documents={profile?.documents} onUploaded={refreshDocs}
+            pendingFile={pendingDoc} setPendingFile={setPendingDoc} canManage={can('RESIDENT_MANAGE')} />
         </Section>
 
         <section className="hh-card mb-3">

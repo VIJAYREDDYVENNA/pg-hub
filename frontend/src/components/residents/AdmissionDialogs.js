@@ -4,10 +4,11 @@ import Modal from '../common/Modal';
 import FormField, { applyServerErrors } from '../common/FormField';
 import HostelFilter from '../common/HostelFilter';
 import BedPicker from './BedPicker';
+import Icon from '../common/Icon';
 import { admissionApi } from '../../services/endpoints';
 import { errorMessage } from '../../services/apiClient';
 import { useToast } from '../../context/ToastContext';
-import { addDays, money, today } from '../../utils/format';
+import { addDays, date, money, placeLine, today } from '../../utils/format';
 
 const MONEY_RULE = { pattern: { value: /^\d+(\.\d{1,2})?$/, message: 'Enter an amount like 5000 or 5000.50' } };
 
@@ -68,9 +69,19 @@ export function EditAdmissionModal({ admission, onClose, onDone }) {
   );
 }
 
-/** Move an admitted resident to another free bed (any accessible hostel). */
-export function TransferModal({ admission, onClose, onDone }) {
+/**
+ * Move an admitted resident to another free bed (any accessible hostel).
+ *
+ * The stay can be handed over whole as `admission`, or named by `admissionId` alone - a room's bed and
+ * a row in the resident list each know that much, but not the rent or the bed the stay started from,
+ * which this dialog needs to show and to bound the transfer date. In that case it reads the stay
+ * itself rather than make every caller fetch it.
+ */
+export function TransferModal({ admission: given, admissionId, onClose, onDone }) {
   const { notify } = useToast();
+  const [fetched, setFetched] = useState(null);
+  const admission = given || fetched;
+  const [loadError, setLoadError] = useState(null);
   const [hostelId, setHostelId] = useState(null);
   const [pick, setPick] = useState(null);
   const [transferDate, setTransferDate] = useState(today());
@@ -85,9 +96,25 @@ export function TransferModal({ admission, onClose, onDone }) {
     }
   }, [admission]);
 
+  // Called with an id alone: read the stay, so the dialog can show where the resident is now.
+  useEffect(() => {
+    let alive = true;
+    setLoadError(null);
+    if (!given && admissionId) {
+      admissionApi.get(admissionId)
+        .then((a) => { if (alive) setFetched(a); })
+        .catch((e) => { if (alive) setLoadError(errorMessage(e, 'Could not load this stay.')); });
+    } else if (!admissionId) {
+      setFetched(null);
+    }
+    return () => { alive = false; };
+  }, [given, admissionId]);
+
+  // A different sharing type charges a different rent, so the new bed's price is filled in rather than
+  // left as the old one. It stays editable: the room's price is the default, not the verdict.
   const choose = (p) => {
     setPick(p);
-    setRent(String(p.bed.rent) !== String(admission.monthlyRent) ? String(p.bed.rent ?? '') : '');
+    setRent(p.bed.rent != null ? String(p.bed.rent) : '');
   };
 
   const submit = async () => {
@@ -108,16 +135,39 @@ export function TransferModal({ admission, onClose, onDone }) {
   };
 
   const cur = admission?.currentBed;
+
+  // What moving rooms does to the money, said plainly: a double at 12,000 and a single at 15,000 are
+  // not the same stay, and the difference is easy to miss in a field that was already filled in.
+  const oldRent = Number(admission?.monthlyRent);
+  const picked = pick ? Number(pick.bed.rent) : null;
+  const rentChanged = pick && Number.isFinite(picked) && Number.isFinite(oldRent) && picked !== oldRent;
+  const rentNote = pick && (rentChanged
+    ? `${pick.room.roomType || 'That room'} at ${money(picked)} — ${money(Math.abs(picked - oldRent))} ${picked > oldRent ? 'more' : 'less'} than now. Future rent invoices use this; ones already raised do not change.`
+    : 'Same rent as now.');
+
+  // The API moves the bed and the rent, never the deposit: say so rather than let a difference pass
+  // unnoticed, since settling it is a payment or a refund, not a transfer.
+  const oldDeposit = Number(admission?.securityDeposit);
+  const newDeposit = pick ? Number(pick.room.securityDeposit) : null;
+  const depositNote = pick && Number.isFinite(newDeposit) && Number.isFinite(oldDeposit) && newDeposit !== oldDeposit
+    ? `This room's deposit is ${money(newDeposit)}; ${money(oldDeposit)} is held. The deposit is not changed by a transfer — collect or refund the difference from Payments.`
+    : null;
+
   return (
-    <Modal show={!!admission} title="Transfer to another bed" onClose={onClose} size="xl"
+    <Modal show={!!admission || !!admissionId} title="Transfer to another bed" onClose={onClose} size="xl"
       footer={<>
         <button type="button" className="btn btn-light" onClick={onClose} disabled={busy}>Cancel</button>
         <button type="button" className="btn btn-primary" onClick={submit} disabled={busy || !pick}>
           {busy && <span className="spinner-border spinner-border-sm me-2" />}Transfer{pick ? ` to ${pick.room.roomNumber}-${pick.bed.label}` : ''}
         </button>
       </>}>
+      {loadError && <div className="alert alert-danger py-2" role="alert">{loadError}</div>}
+      {!admission && !loadError && (
+        <div className="text-center py-4 text-muted-hh"><span className="spinner-border spinner-border-sm me-2" />Loading the stay…</div>
+      )}
       {err && <div className="alert alert-danger py-2" role="alert">{err}</div>}
-      {cur && <p className="small text-muted-hh">Currently in <strong>{cur.hostelName} · {cur.buildingName} · Room {cur.roomNumber} · Bed {cur.bedLabel}</strong> since {cur.startDate}.</p>}
+      {admission && <>
+      {cur && <p className="small text-muted-hh">Currently in <strong>{placeLine(cur.hostelName, cur.buildingName, `Room ${cur.roomNumber}`, `Bed ${cur.bedLabel}`)}</strong> since {date(cur.startDate)}.</p>}
       <div className="row g-3 mb-3">
         <div className="col-md-4">
           <label className="form-label" htmlFor="tr-hostel">Hostel</label>
@@ -132,7 +182,25 @@ export function TransferModal({ admission, onClose, onDone }) {
           <label className="form-label" htmlFor="tr-rent">New monthly rent (₹)</label>
           <input id="tr-rent" className="form-control" inputMode="decimal" value={newMonthlyRent} placeholder={`Keep ${money(admission?.monthlyRent)}`}
             onChange={(e) => setRent(e.target.value)} />
+          {rentNote && (
+            <div className="form-text">
+              {rentNote}{' '}
+              {rentChanged && (
+                <button type="button" className="btn btn-link btn-sm p-0 align-baseline"
+                  onClick={() => setRent(String(admission.monthlyRent ?? ''))}>
+                  Keep {money(admission?.monthlyRent)}
+                </button>
+              )}
+            </div>
+          )}
         </div>
+        {depositNote && (
+          <div className="col-12">
+            <div className="alert alert-warning py-2 mb-0 small" role="status">
+              <Icon className="bi bi-info-circle me-1" aria-hidden="true" />{depositNote}
+            </div>
+          </div>
+        )}
         <div className="col-12">
           <label className="form-label" htmlFor="tr-reason">Reason (optional)</label>
           <input id="tr-reason" className="form-control" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Requested a single room" />
@@ -140,6 +208,7 @@ export function TransferModal({ admission, onClose, onDone }) {
       </div>
       <h6 className="fw-bold">Choose a free bed</h6>
       <BedPicker hostelId={hostelId} selectedBedId={pick?.bed.id} onSelect={choose} excludeBedId={cur?.bedId} />
+      </>}
     </Modal>
   );
 }
