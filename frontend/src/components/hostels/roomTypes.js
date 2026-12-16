@@ -19,6 +19,7 @@ export const ROOM_TYPES = [
   { value: 'AC Triple', beds: 3 },
   { value: 'Deluxe', beds: null },
   { value: 'Dormitory', beds: null },
+  { value: 'Other', beds: null },
 ];
 
 const WORD_BEDS = {
