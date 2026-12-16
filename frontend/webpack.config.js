@@ -32,7 +32,9 @@ const readEnvFile = () => {
  * app, so only public values belong in this list: the Google Maps key is restricted by HTTP referrer in the
  * Google Cloud console, never by secrecy.
  */
-const BUNDLE_ENV = ['REACT_APP_GOOGLE_MAPS_KEY'];
+const BUNDLE_ENV = ['REACT_APP_GOOGLE_MAPS_KEY',
+  // Development sign-in buttons only; the code that reads them is dropped from production builds.
+  'REACT_APP_DEV_OWNER_EMAIL', 'REACT_APP_DEV_OWNER_PASSWORD'];
 
 module.exports = (env, argv) => {
   const prod = argv.mode === 'production';

@@ -36,7 +36,12 @@ export function AuthShell({ children }) {
 // Written as a conditional so the passwords are not even present in a production bundle
 const DEMO = process.env.NODE_ENV === 'production' ? [] : [
   { label: 'Super Admin', identifier: 'superadmin@hostelhub.dev', password: 'Admin@12345' },
-  { label: 'Owner', identifier: 'owner@hostelhub.dev', password: 'Owner@123' },
+  {
+    label: 'Owner',
+    // Your own test owner from frontend/.env, else the one the sample data creates.
+    identifier: process.env.REACT_APP_DEV_OWNER_EMAIL || 'owner@hostelhub.dev',
+    password: process.env.REACT_APP_DEV_OWNER_PASSWORD || 'Owner@123',
+  },
   { label: 'Manager', identifier: 'manager@hostelhub.dev', password: 'Manager@123' },
 ];
 
