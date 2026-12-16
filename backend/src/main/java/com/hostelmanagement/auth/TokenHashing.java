@@ -14,6 +14,9 @@ public final class TokenHashing {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /** How soon after a rotation the old refresh token may reappear without being treated as stolen. */
+    public static final java.time.Duration ROTATION_GRACE = java.time.Duration.ofSeconds(10);
+
     private TokenHashing() {
     }
 

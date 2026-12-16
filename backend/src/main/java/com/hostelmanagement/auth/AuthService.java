@@ -83,7 +83,8 @@ public class AuthService {
         return issueTokens(user);
     }
 
-    @Transactional
+    // noRollbackFor: the 401 thrown on reuse must not undo the revocation that goes with it
+    @Transactional(noRollbackFor = ApiException.class)
     public LoginResult refresh(String rawRefreshToken) {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
             throw ApiException.unauthorized("Session expired");
@@ -92,8 +93,11 @@ public class AuthService {
                 .orElseThrow(() -> ApiException.unauthorized("Session expired"));
         Instant now = Instant.now();
         if (stored.getRevokedAt() != null) {
-            // Re-use of a rotated token: revoke the whole family for safety.
-            refreshTokenRepository.revokeAllForUser(stored.getUserId(), now);
+            // Re-use of a rotated token: revoke the whole family for safety. Not within a few seconds of the
+            // rotation: that is two tabs refreshing at once, and only the late one is refused.
+            if (stored.getRevokedAt().isBefore(now.minus(TokenHashing.ROTATION_GRACE))) {
+                refreshTokenRepository.revokeAllForUser(stored.getUserId(), now);
+            }
             throw ApiException.unauthorized("Session expired");
         }
         if (stored.getExpiresAt().isBefore(now)) {

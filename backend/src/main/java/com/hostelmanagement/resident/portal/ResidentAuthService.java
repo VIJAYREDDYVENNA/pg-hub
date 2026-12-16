@@ -156,7 +156,7 @@ public class ResidentAuthService {
                 .map(l -> l.getPasswordHash() != null).orElse(false);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public Session refresh(String rawRefreshToken) {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
             throw ApiException.unauthorized("Session expired");
@@ -165,8 +165,10 @@ public class ResidentAuthService {
                 .orElseThrow(() -> ApiException.unauthorized("Session expired"));
         Instant now = clock.now();
         if (stored.getRevokedAt() != null) {
-            // Re-use of a rotated token: revoke the whole family for safety.
-            tokens.revokeAllForResident(stored.getResidentId(), now);
+            // Re-use of a rotated token: revoke the whole family for safety (see AuthService for the grace period).
+            if (stored.getRevokedAt().isBefore(now.minus(TokenHashing.ROTATION_GRACE))) {
+                tokens.revokeAllForResident(stored.getResidentId(), now);
+            }
             throw ApiException.unauthorized("Session expired");
         }
         if (stored.getExpiresAt().isBefore(now)) {
