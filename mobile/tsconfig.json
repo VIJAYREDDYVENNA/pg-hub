@@ -1,0 +1,12 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "allowJs": true,
+    "types": ["jest"],
+    "paths": {
+      "@hostelhub/shared/*": ["../packages/shared/src/*"]
+    }
+  },
+  "include": ["app", "src", "__tests__", "expo-env.d.ts"]
+}
