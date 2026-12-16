@@ -102,10 +102,10 @@ export default function App() {
               <Route path="hostels" element={<ProtectedRoute perm="HOSTEL_VIEW"><HostelsPage /></ProtectedRoute>} />
               <Route path="hostels/:id" element={<ProtectedRoute perm="HOSTEL_VIEW"><HostelSetupPage /></ProtectedRoute>} />
               <Route path="rooms" element={<RoomsPage />} />
-              <Route path="residents" element={<ProtectedRoute perm="RESIDENT_VIEW"><ResidentsPage /></ProtectedRoute>} />
-              <Route path="residents/new" element={<ProtectedRoute perm="RESIDENT_MANAGE"><ResidentFormPage /></ProtectedRoute>} />
-              <Route path="residents/:id" element={<ProtectedRoute perm="RESIDENT_VIEW"><ResidentProfilePage /></ProtectedRoute>} />
-              <Route path="residents/:id/edit" element={<ProtectedRoute perm="RESIDENT_MANAGE"><ResidentFormPage /></ProtectedRoute>} />
+              <Route path="residents" element={<ProtectedRoute key="resident-list" perm="RESIDENT_VIEW"><ResidentsPage /></ProtectedRoute>} />
+              <Route path="residents/new" element={<ProtectedRoute key="resident-new" perm="RESIDENT_MANAGE"><ResidentsPage /><ResidentFormPage /></ProtectedRoute>} />
+              <Route path="residents/:id" element={<ProtectedRoute key="resident-profile" perm="RESIDENT_VIEW"><ResidentProfilePage /></ProtectedRoute>} />
+              <Route path="residents/:id/edit" element={<ProtectedRoute key="resident-edit" perm="RESIDENT_MANAGE"><ResidentProfilePage /><ResidentFormPage /></ProtectedRoute>} />
               <Route path="enquiries" element={<ProtectedRoute perm="ENQUIRY_MANAGE"><EnquiriesPage /></ProtectedRoute>} />
               <Route path="vacancies" element={<VacanciesPage />} />
               <Route path="payments" element={<ProtectedRoute perm="PAYMENT_VIEW"><PaymentsPage /></ProtectedRoute>} />

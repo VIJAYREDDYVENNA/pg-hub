@@ -1,8 +1,8 @@
 import { EMAIL, OPT_PHONE, PHONE } from '@hostelhub/shared/validation';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import PageHeader from '../../components/common/PageHeader';
+import Modal from '../../components/common/Modal';
 import FormField, { applyServerErrors } from '../../components/common/FormField';
 import { ErrorState, LoadingState } from '../../components/common/States';
 import { GENDERS, ID_TYPES } from '../../components/residents/ResidentBits';
@@ -50,6 +50,13 @@ export default function ResidentFormPage() {
   const { id } = useParams();
   const isEdit = !!id;
   const navigate = useNavigate();
+  const location = useLocation();
+  // Back to where the dialog was opened from; a pasted link has nowhere to go back to.
+  const close = () => {
+    if (location.key !== 'default') navigate(-1);
+    else navigate(isEdit ? `/residents/${id}` : '/residents');
+  };
+  const showTop = () => document.getElementById('resident-form')?.scrollIntoView?.();
   const { can } = useAuth();
   const { hostels, selectedHostelId } = useHostels();
   const { notify } = useToast();
@@ -98,7 +105,7 @@ export default function ResidentFormPage() {
     const money = /^\d+(\.\d{1,2})?$/;
     if (assigning && bed && !(money.test(rent.trim()) && Number(rent) > 0 && money.test(deposit.trim()))) {
       setFormError('Enter the monthly rent and the deposit (0 if none) for the chosen bed.');
-      window.scrollTo(0, 0);
+      showTop();
       return;
     }
     try {
@@ -129,12 +136,12 @@ export default function ResidentFormPage() {
           }
         }
         setCreated(res);
-        window.scrollTo(0, 0);
+        showTop();
       }
     } catch (e) {
       if (applyServerErrors(e, setError)) setFormError('Please correct the highlighted fields.');
       else setFormError(errorMessage(e));
-      window.scrollTo(0, 0);
+      showTop();
     }
   };
 
@@ -142,37 +149,35 @@ export default function ResidentFormPage() {
   // Keep values stored by older records selectable even if they are not in the standard lists.
   const withCurrent = (opts, value) => (value && !opts.some((o) => o.value === value) ? [...opts, { value, label: value }] : opts);
 
-  if (loading) return <LoadingState label="Loading resident…" />;
-  if (loadError) return <ErrorState error={loadError} onRetry={load} />;
+  const title = isEdit ? `Edit ${profile?.fullName || 'resident'}` : 'Add resident';
+  const dialog = (children, footer, heading = title) => (
+    <Modal show persistent size="xl" title={heading} onClose={close} footer={footer}>{children}</Modal>
+  );
+
+  if (loading) return dialog(<LoadingState label="Loading resident…" />);
+  if (loadError) return dialog(<ErrorState error={loadError} onRetry={load} />);
 
   if (created) {
-    return (
-      <>
-        <PageHeader title="Resident added" icon="bi-person-check" />
-        <div className="hh-card text-center py-5">
-          <Icon className="bi bi-check-circle-fill text-success fs-1" aria-hidden="true" />
-          <h2 className="h5 fw-bold mt-2">{created.fullName} is registered</h2>
-          <p className="text-muted-hh">They are not in a bed yet. Admit them now, or open the profile to upload documents first.</p>
-          <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
-            {can('RESIDENT_MANAGE') && <Link to={`/residents/${created.id}?tab=stay&admit=1`} className="btn btn-primary"><Icon className="bi bi-door-open me-1" />Admit now</Link>}
-            <Link to={`/residents/${created.id}`} className="btn btn-light"><Icon className="bi bi-person-vcard me-1" />Go to profile</Link>
-            <button type="button" className="btn btn-light" onClick={() => { setCreated(null); reset(emptyForm(getValues('hostelId'))); }}>
-              <Icon className="bi bi-plus-lg me-1" />Add another</button>
-          </div>
+    return dialog(
+      <div className="text-center py-4">
+        <Icon className="bi bi-check-circle-fill text-success fs-1" aria-hidden="true" />
+        <h2 className="h5 fw-bold mt-2">{created.fullName} is registered</h2>
+        <p className="text-muted-hh">They are not in a bed yet. Admit them now, or open the profile to upload documents first.</p>
+        <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
+          {can('RESIDENT_MANAGE') && <Link to={`/residents/${created.id}?tab=stay&admit=1`} className="btn btn-primary"><Icon className="bi bi-door-open me-1" />Admit now</Link>}
+          <Link to={`/residents/${created.id}`} className="btn btn-light"><Icon className="bi bi-person-vcard me-1" />Go to profile</Link>
+          <button type="button" className="btn btn-light" onClick={() => { setCreated(null); reset(emptyForm(getValues('hostelId'))); }}>
+            <Icon className="bi bi-plus-lg me-1" />Add another</button>
         </div>
-      </>
+      </div>,
+      null, 'Resident added',
     );
   }
 
   const hostelOptions = [{ value: '', label: 'Select hostel…' }, ...hostels.map((h) => ({ value: String(h.id), label: h.name }))];
 
-  return (
-    <>
-      <PageHeader title={isEdit ? `Edit ${profile?.fullName || 'resident'}` : 'Add resident'} icon={isEdit ? 'bi-pencil-square' : 'bi-person-plus'}
-        subtitle={isEdit ? 'Update personal and contact details' : 'Register a resident and assign them a vacant bed.'}
-        actions={<Link to={isEdit ? `/residents/${id}` : '/residents'} className="btn btn-light"><Icon className="bi bi-arrow-left me-1" />Back</Link>} />
-
-      <form onSubmit={handleSubmit(submit)} noValidate>
+  return dialog(
+      <form id="resident-form" onSubmit={handleSubmit(submit)} noValidate>
         {formError && <div className="alert alert-danger" role="alert">{formError}</div>}
 
         <Section title="Personal details" icon="bi-person">
@@ -190,7 +195,10 @@ export default function ResidentFormPage() {
         {assigning && (
           <section className="hh-card mb-3">
             <h2 className="hh-card-title mb-3"><Icon className="bi bi-door-open me-2 text-primary-hh" aria-hidden="true" />Room and bed</h2>
-            <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} />
+            {/* A large hostel has many rooms: scroll them here rather than pushing the rest of the form away. */}
+            <div style={{ maxHeight: 320, overflowY: 'auto' }}>
+              <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} />
+            </div>
             {bed ? (
               <div className="row g-2 mt-2">
                 <div className="col-12"><strong>{bed.room.title}, bed {bed.label}</strong></div>
@@ -248,14 +256,12 @@ export default function ResidentFormPage() {
               rules={{ maxLength: { value: 1000, message: 'Max 1000 characters' } }} />
           </div>
         </section>
-
-        <div className="d-flex flex-column flex-sm-row gap-2 justify-content-end mb-4">
-          <Link to={isEdit ? `/residents/${id}` : '/residents'} className="btn btn-light">Cancel</Link>
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-            {isSubmitting && <span className="spinner-border spinner-border-sm me-2" />}{isEdit ? 'Save changes' : 'Add resident'}
-          </button>
-        </div>
-      </form>
-    </>
+      </form>,
+    <>
+      <button type="button" className="btn btn-light" onClick={close}>Cancel</button>
+      <button type="submit" form="resident-form" className="btn btn-primary" disabled={isSubmitting}>
+        {isSubmitting && <span className="spinner-border spinner-border-sm me-2" />}{isEdit ? 'Save changes' : 'Add resident'}
+      </button>
+    </>,
   );
 }

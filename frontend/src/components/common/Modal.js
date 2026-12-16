@@ -3,21 +3,25 @@ import { createPortal } from 'react-dom';
 import Icon from './Icon';
 
 /** Accessible modal dialog (Bootstrap styles, React-controlled). */
-export default function Modal({ show, title, onClose, children, footer, size = '', scrollable = true }) {
+// persistent: only the close button closes it, so a half-filled form is not lost to a stray click.
+export default function Modal({ show, title, onClose, children, footer, size = '', scrollable = true, persistent = false }) {
   const ref = useRef(null);
+  // Held in a ref so that a new callback on each render does not move the focus again.
+  const close = useRef(onClose);
+  close.current = persistent ? null : onClose;
   useEffect(() => {
     if (!show) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+    const onKey = (e) => { if (e.key === 'Escape') close.current?.(); };
     document.addEventListener('keydown', onKey);
     document.body.classList.add('modal-open');
     setTimeout(() => ref.current?.querySelector('input, select, textarea, button.btn-primary')?.focus(), 50);
     return () => { document.removeEventListener('keydown', onKey); document.body.classList.remove('modal-open'); };
-  }, [show, onClose]);
+  }, [show]);
   if (!show) return null;
   return createPortal(
     <>
       <div className="modal fade show d-block" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-        onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
+        onMouseDown={(e) => { if (e.target === e.currentTarget && !persistent) onClose?.(); }}>
         <div className={`modal-dialog modal-dialog-centered ${scrollable ? 'modal-dialog-scrollable' : ''} ${size ? `modal-${size}` : ''} modal-fullscreen-sm-down`} ref={ref}>
           <div className="modal-content hh-modal">
             <div className="modal-header">
