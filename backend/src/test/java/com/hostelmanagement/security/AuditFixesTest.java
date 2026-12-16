@@ -256,4 +256,83 @@ class AuditFixesTest extends PaymentIntegrationTestBase {
         assertEquals(t.hostel2Id(), jdbc.queryForObject("SELECT hostel_id FROM document_requests WHERE resident_id = ?",
                 Long.class, t.residentId()), "document requests move too");
     }
+
+    @Autowired
+    private com.hostelmanagement.payments.BillingScheduler billing;
+
+    @Autowired
+    private com.hostelmanagement.notification.whatsapp.WhatsAppService whatsApp;
+
+    private long pastDueRent(String status) {
+        long invoiceId = invoice(t, t.hostelId(), t.residentId(), "1000", java.time.LocalDate.now().minusDays(10));
+        jdbc.update("UPDATE invoices SET status = ?, invoice_type = 'RENT' WHERE id = ?", status, invoiceId);
+        return invoiceId;
+    }
+
+    private void lateFee(String amount) {
+        jdbc.update("INSERT INTO owner_settings (owner_id, late_fee_amount, updated_at) VALUES (?, ?, NOW(6)) "
+                + "ON DUPLICATE KEY UPDATE late_fee_amount = VALUES(late_fee_amount)", t.ownerId(), amount);
+    }
+
+    private int lateFees(long invoiceId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM invoice_items WHERE invoice_id = ? AND item_type = 'LATE_FEE'",
+                Integer.class, invoiceId);
+    }
+
+    @Test
+    @DisplayName("B13: an invoice already marked overdue gets the late fee, once")
+    void lateFeeAppliesOnceToOverdueInvoices() {
+        lateFee("100");
+        long invoiceId = pastDueRent("OVERDUE");
+
+        billing.runBilling();
+        billing.runBilling();
+
+        assertEquals(1, lateFees(invoiceId));
+    }
+
+    @Test
+    @DisplayName("B12: a suspended owner is not billed")
+    void suspendedOwnerIsNotBilled() {
+        lateFee("100");
+        long invoiceId = pastDueRent("PENDING");
+        jdbc.update("UPDATE owners SET status = 'SUSPENDED' WHERE id = ?", t.ownerId());
+
+        billing.runBilling();
+
+        assertEquals(0, lateFees(invoiceId));
+        assertEquals("PENDING", invoiceStatus(invoiceId));
+    }
+
+    @Test
+    @DisplayName("B11: a failed reminder is not retried once the invoice is paid")
+    void paidReminderIsNotRetried() {
+        long invoiceId = pastDueRent("PAID");
+        jdbc.update("UPDATE invoices SET amount_paid = total_amount WHERE id = ?", invoiceId);
+        long message = insert("INSERT INTO whatsapp_messages (owner_id, hostel_id, resident_id, to_phone, template_code, body, "
+                + "status, simulated, attempts, next_attempt_at, related_type, related_id, created_at, updated_at) VALUES "
+                + "(?, ?, ?, '919000000000', 'RENT_REMINDER', 'x', 'FAILED', 1, 1, NOW(6) - INTERVAL 1 DAY, 'INVOICE', ?, "
+                + "NOW(6), NOW(6))", t.ownerId(), t.hostelId(), t.residentId(), invoiceId);
+
+        whatsApp.retryFailed();
+
+        assertEquals("FAILED", jdbc.queryForObject("SELECT status FROM whatsapp_messages WHERE id = ?", String.class, message));
+        assertEquals(1, jdbc.queryForObject("SELECT attempts FROM whatsapp_messages WHERE id = ?", Integer.class, message));
+    }
+
+    @Test
+    @DisplayName("B14: admitting a resident again clears the previous portal access end date")
+    void readmissionClearsPortalExpiry() throws Exception {
+        enablePortal(t.residentId(), "9812300014");
+        jdbc.update("UPDATE resident_logins SET access_expires_on = '2020-01-01' WHERE resident_id = ?", t.residentId());
+        long bed = bed(room(t.hostelId(), floor(building(t.hostelId())), "814"), "A");
+
+        var result = send(post("/api/admissions"), t.owner(), Map.of("residentId", t.residentId(), "bedId", bed,
+                "admissionDate", java.time.LocalDate.now().toString(), "monthlyRent", "5000", "securityDeposit", "0",
+                "billingCycle", "MONTHLY", "sendWhatsApp", false));
+
+        assertEquals(2, result.getResponse().getStatus() / 100, result.getResponse().getContentAsString());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM resident_logins WHERE resident_id = ? "
+                + "AND access_expires_on IS NOT NULL", Integer.class, t.residentId()));
+    }
 }
