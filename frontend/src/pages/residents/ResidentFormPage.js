@@ -183,11 +183,9 @@ export default function ResidentFormPage() {
         {formError && <div className="alert alert-danger" role="alert">{formError}</div>}
 
         <Section title="Personal & Contact Details" icon={<Icon className="bi bi-person" />}>
-          <div className="col-md-8"><FormField label="Full name" name="fullName" register={register} errors={errors} autoComplete="name" placeholder="Enter full name"
+          <div className="col-12"><FormField label="Full name" name="fullName" register={register} errors={errors} autoComplete="name" placeholder="Enter full name"
             rules={{ required: 'Enter the full name', maxLength: { value: 150, message: 'Max 150 characters' } }} /></div>
-          <div className="col-md-4"><FormField label="Hostel" name="hostelId" as="select" options={hostelOptions} register={register} errors={errors}
-            disabled={admitted} help={admitted ? 'Use a bed transfer to move an admitted resident.' : undefined}
-            rules={{ required: 'Select a hostel' }} /></div>
+
 
           <div className="col-6 col-md-4"><FormField label="Date of birth" name="dateOfBirth" type="date" max={today()} register={register} errors={errors} /></div>
           <div className="col-6 col-md-4"><FormField label="Gender" name="gender" as="select" options={withCurrent(GENDERS, profile?.gender)} register={register} errors={errors} /></div>
@@ -203,6 +201,10 @@ export default function ResidentFormPage() {
 
           <div className="col-12"><FormField label="Permanent address" name="address" as="textarea" rows={2} register={register} errors={errors} placeholder="Enter permanent address"
             rules={{ maxLength: { value: 500, message: 'Max 500 characters' } }} /></div>
+
+          <div className="col-md-6"><FormField label="Document type" name="idDocumentType" as="select" options={withCurrent(ID_TYPES, profile?.idDocumentType)} register={register} errors={errors} /></div>
+          <div className="col-md-6"><FormField label="Document number" name="idDocumentNumber" register={register} errors={errors} placeholder="Enter document number"
+            rules={{ maxLength: { value: 60, message: 'Max 60 characters' } }} /></div>
         </Section>
 
         <Section title="Emergency contact & guardian" icon={<Icon className="bi bi-shield-check" />} bodyClass="rf-five">
@@ -213,12 +215,6 @@ export default function ResidentFormPage() {
           <FormField label="Guardian phone" name="guardianPhone" type="tel" inputMode="tel" register={register} errors={errors} placeholder="Enter phone number"
             rules={{ pattern: OPT_PHONE }} />
           <FormField label="Relation" name="guardianRelation" register={register} errors={errors} placeholder="Father, Mother…" />
-        </Section>
-
-        <Section title="ID document" icon={<Icon className="bi bi-person-vcard" />}>
-          <div className="col-md-6"><FormField label="Document type" name="idDocumentType" as="select" options={withCurrent(ID_TYPES, profile?.idDocumentType)} register={register} errors={errors} /></div>
-          <div className="col-md-6"><FormField label="Document number" name="idDocumentNumber" register={register} errors={errors} placeholder="Enter document number"
-            rules={{ maxLength: { value: 60, message: 'Max 60 characters' } }} /></div>
         </Section>
 
         <Section title="WhatsApp & Notes" icon={<Icon className="bi bi-whatsapp" />} className="rf-whatsapp">
@@ -233,8 +229,17 @@ export default function ResidentFormPage() {
             rules={{ maxLength: { value: 1000, message: 'Max 1000 characters' } }} /></div>
         </Section>
 
-        {assigning && (
-          <Section title="Available Bed Details" icon={<LuBedDouble />} className="rf-beds" bodyClass="">
+        {/* The hostel is chosen here, next to its beds. Editing has no bed to pick, only the hostel. */}
+        <Section title={assigning ? 'Available Bed Details' : 'Hostel'} icon={<LuBedDouble />} className="rf-beds" bodyClass="">
+          <div className="row">
+            <div className="col-md-4">
+              <FormField label="Hostel" name="hostelId" as="select" options={hostelOptions} register={register} errors={errors}
+                disabled={admitted} help={admitted ? 'Use a bed transfer to move an admitted resident.' : undefined}
+                rules={{ required: 'Select a hostel' }} />
+            </div>
+          </div>
+          {assigning && (
+            <>
             <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} />
             {bed ? (
               <div className="row g-2 mt-1">
@@ -249,8 +254,9 @@ export default function ResidentFormPage() {
                 </div>
               </div>
             ) : <div className="form-text">Optional: leave unselected to assign a bed later.</div>}
-          </Section>
-        )}
+            </>
+          )}
+        </Section>
       </form>,
     <>
       <button type="button" className="btn btn-light" onClick={close}>Cancel</button>
