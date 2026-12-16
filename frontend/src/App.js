@@ -1,9 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import ProtectedRoute from './routes/ProtectedRoute';
+import ProtectedRoute, { ResidentRoute } from './routes/ProtectedRoute';
 import DashboardLayout from './layouts/DashboardLayout';
 import SuperAdminLayout from './layouts/SuperAdminLayout';
-import SuperAdminLoginPage from './pages/superadmin/SuperAdminLoginPage';
+import ResidentLayout from './layouts/ResidentLayout';
 import { LoadingState } from './components/common/States';
 import LoginPage from './pages/auth/LoginPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
@@ -44,13 +44,23 @@ const SaHostelsPage = lazyPage(() => import('./pages/superadmin/SaHostelsPage'))
 const SaReportsPage = lazyPage(() => import('./pages/superadmin/SaReportsPage'));
 const SaActivityPage = lazyPage(() => import('./pages/superadmin/SaActivityPage'));
 const SaSettingsPage = lazyPage(() => import('./pages/superadmin/SaSettingsPage'));
+const ResidentLoginPage = lazyPage(() => import('./pages/resident/ResidentLoginPage'));
+const ResidentHomePage = lazyPage(() => import('./pages/resident/ResidentHomePage'));
+const ResidentPaymentsPage = lazyPage(() => import('./pages/resident/ResidentPaymentsPage'));
+const ResidentComplaintsPage = lazyPage(() => import('./pages/resident/ResidentComplaintsPage'));
+const ResidentNoticesPage = lazyPage(() => import('./pages/resident/ResidentNoticesPage'));
+const ResidentStayPage = lazyPage(() => import('./pages/resident/ResidentStayPage'));
+const ResidentDocumentsPage = lazyPage(() => import('./pages/resident/ResidentDocumentsPage'));
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/pay/:token" element={<Suspense fallback={<LoadingState />}><PublicPayPage /></Suspense>} />
-      <Route path="/super-admin/login" element={<SuperAdminLoginPage />} />
+      {/* One sign-in serves every role now. The old per-role URLs stay as redirects so existing
+          bookmarks and links keep working. */}
+      <Route path="/super-admin/login" element={<Navigate to="/login" replace />} />
+      <Route path="/resident/login" element={<Navigate to="/login" replace />} />
       <Route path="/super-admin" element={<ProtectedRoute superAdmin><SuperAdminLayout /></ProtectedRoute>}>
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="*" element={
@@ -71,6 +81,16 @@ export default function App() {
             </Routes>
           </Suspense>
         } />
+      </Route>
+      <Route path="/resident/code" element={<Suspense fallback={<LoadingState />}><ResidentLoginPage /></Suspense>} />
+      <Route path="/resident" element={<ResidentRoute><ResidentLayout /></ResidentRoute>}>
+        <Route index element={<Suspense fallback={<LoadingState />}><ResidentHomePage /></Suspense>} />
+        <Route path="payments" element={<Suspense fallback={<LoadingState />}><ResidentPaymentsPage /></Suspense>} />
+        <Route path="complaints" element={<Suspense fallback={<LoadingState />}><ResidentComplaintsPage /></Suspense>} />
+        <Route path="documents" element={<Suspense fallback={<LoadingState />}><ResidentDocumentsPage /></Suspense>} />
+        <Route path="notices" element={<Suspense fallback={<LoadingState />}><ResidentNoticesPage /></Suspense>} />
+        <Route path="stay" element={<Suspense fallback={<LoadingState />}><ResidentStayPage /></Suspense>} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />

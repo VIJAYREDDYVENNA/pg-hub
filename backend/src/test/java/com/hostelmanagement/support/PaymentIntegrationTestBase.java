@@ -243,6 +243,53 @@ public abstract class PaymentIntegrationTestBase {
 
     // ------------------------------------------------------------------ http
 
+    // ------------------------------------------------------------------ resident portal
+
+    /** Gives a resident portal access, as a manager would, and returns the normalised login mobile. */
+    protected String enablePortal(long residentId, String mobile) {
+        jdbc.update("UPDATE residents SET mobile = ? WHERE id = ?", mobile, residentId);
+        String normalized = mobile.replaceAll("[^0-9]", "");
+        if (normalized.length() == 10) {
+            normalized = "91" + normalized;
+        }
+        jdbc.update("""
+                INSERT INTO resident_logins (resident_id, owner_id, mobile_normalized, access_enabled, enabled_at,
+                    created_at, updated_at)
+                SELECT ?, owner_id, ?, TRUE, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)
+                  FROM residents WHERE id = ?
+                ON DUPLICATE KEY UPDATE mobile_normalized = VALUES(mobile_normalized), access_enabled = TRUE""",
+                residentId, normalized, residentId);
+        return normalized;
+    }
+
+    /**
+     * Authenticates as a resident. Mirrors what {@code ResidentPrincipalLoader} would build, so tests run
+     * through the real controllers and the real {@code SecurityConfig} rules.
+     */
+    protected RequestPostProcessor asResident(long residentId) {
+        Map<String, Object> r = jdbc.queryForMap("""
+                SELECT r.owner_id, r.hostel_id, r.full_name, r.mobile,
+                       (SELECT a.id FROM admissions a WHERE a.resident_id = r.id AND a.status = 'ACTIVE') AS admission_id
+                  FROM residents r WHERE r.id = ?""", residentId);
+        Long admissionId = (Long) r.get("admission_id");
+        var principal = new com.hostelmanagement.security.ResidentPrincipal(residentId,
+                ((Number) r.get("owner_id")).longValue(), ((Number) r.get("hostel_id")).longValue(),
+                admissionId, (String) r.get("full_name"), (String) r.get("mobile"), admissionId == null);
+        return authentication(new UsernamePasswordAuthenticationToken(principal, null,
+                List.of(new SimpleGrantedAuthority("ROLE_RESIDENT"))));
+    }
+
+    /** Issues a request as a signed-in resident. */
+    protected MvcResult sendAsResident(MockHttpServletRequestBuilder req, long residentId, Object body)
+            throws Exception {
+        req.with(asResident(residentId));
+        if (body != null) {
+            req.contentType(MediaType.APPLICATION_JSON)
+                    .content(body instanceof String s ? s : json.writeValueAsString(body));
+        }
+        return mvc.perform(req).andReturn();
+    }
+
     protected RequestPostProcessor as(AuthUser user) {
         List<GrantedAuthority> authorities = new ArrayList<>();
         user.roles().forEach(r -> authorities.add(new SimpleGrantedAuthority("ROLE_" + r)));

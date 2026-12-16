@@ -15,7 +15,12 @@ jest.mock('../services/endpoints', () => ({
   whatsappApi: { status: jest.fn() },
 }));
 
-const SETTINGS = { vacancyWarningDays: 7, paymentGraceDays: 5, lateFeeAmount: 0, reminderDaysBefore: 3, autoRemindersEnabled: false, currencyCode: 'INR' };
+const SETTINGS = {
+  vacancyWarningDays: 7, paymentGraceDays: 5, lateFeeAmount: 0, reminderDaysBefore: 3,
+  autoRemindersEnabled: false, currencyCode: 'INR',
+  // Both are NOT NULL with defaults on the server, so the API always sends them.
+  noticePeriodDays: 30, portalGraceDays: 90,
+};
 
 beforeEach(() => {
   jest.clearAllMocks();

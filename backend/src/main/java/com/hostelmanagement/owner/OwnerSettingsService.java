@@ -34,6 +34,8 @@ public class OwnerSettingsService {
         s.setLateFeeAmount(Money.of(dto.lateFeeAmount()));
         s.setReminderDaysBefore(dto.reminderDaysBefore());
         s.setAutoRemindersEnabled(dto.autoRemindersEnabled());
+        s.setNoticePeriodDays(dto.noticePeriodDays());
+        s.setPortalGraceDays(dto.portalGraceDays());
         repository.save(s);
         auditService.log("SETTINGS_UPDATED", "OWNER_SETTINGS", ownerId, dto.toString());
         return OwnerSettingsDto.from(s);

@@ -12,7 +12,7 @@ class ProfileGuardTest {
     private static ProfileGuard guard(String... profiles) {
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles(profiles);
-        return new ProfileGuard(env);
+        return new ProfileGuard(env, false);
     }
 
     @Test

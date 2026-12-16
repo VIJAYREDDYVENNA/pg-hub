@@ -6,7 +6,9 @@ import DataTable, { RowAction, RowActions } from '../../components/common/DataTa
 import { EmptyState, ErrorState, LoadingState } from '../../components/common/States';
 import HostelFormModal from '../../components/hostels/HostelFormModal';
 import { BuildingModal, FloorModal, RoomModal, ROOM_CONFIG_STATUS } from '../../components/hostels/StructureModals';
+import BulkRoomsModal from '../../components/hostels/BulkRoomsModal';
 import RoomBedsModal from '../../components/hostels/RoomBedsModal';
+import MapPicker from '../../components/common/MapPicker';
 import { useAuth } from '../../context/AuthContext';
 import { useHostels } from '../../context/HostelContext';
 import { useToast } from '../../context/ToastContext';
@@ -141,6 +143,18 @@ export default function HostelSetupPage() {
       )}
       <SubscriptionNotice summary={sub} only={(w) => /^Beds in|subscription/i.test(w)} />
 
+      {hostel && (hostel.latitude != null && hostel.longitude != null) && (
+        <section className="hh-card mb-3" aria-labelledby="hostel-location">
+          <div className="hh-card-header">
+            <h2 className="hh-card-title" id="hostel-location"><Icon className="bi bi-geo-alt me-2 text-primary-hh" />Location</h2>
+            <span className="small text-muted-hh">{hostel.address}, {hostel.city}, {hostel.state} {hostel.pinCode}</span>
+          </div>
+          <div className="p-3 pt-0">
+            <MapPicker latitude={hostel.latitude} longitude={hostel.longitude} readOnly height={260} />
+          </div>
+        </section>
+      )}
+
       {structure.length === 0 ? (
         <div className="hh-card">
           <EmptyState icon="bi-building-add" title="No buildings yet"
@@ -183,7 +197,8 @@ export default function HostelSetupPage() {
                   </div>
                   {canRoom && (
                     <div className="d-flex gap-1">
-                      <button type="button" className="btn btn-sm btn-primary" onClick={() => setDialog({ type: 'room', floorId: f.id })}><Icon className="bi bi-plus-lg me-1" />Room</button>
+                      <button type="button" className="btn btn-sm btn-primary" onClick={() => setDialog({ type: 'rooms', floorId: f.id, floorName: f.name, floorRooms: f.rooms, floorLevel: f.levelNumber })}><Icon className="bi bi-plus-lg me-1" />Rooms</button>
+                      <button type="button" className="btn btn-sm btn-soft" onClick={() => setDialog({ type: 'room', floorId: f.id })}>One room</button>
                       <button type="button" className="btn btn-sm btn-light" aria-label={`Edit ${f.name}`} onClick={() => setDialog({ type: 'floor', building: b, floor: f })}><Icon className="bi bi-pencil" /></button>
                       <button type="button" className="btn btn-sm btn-light text-danger" aria-label={`Delete ${f.name}`} onClick={() => setConfirm({ kind: 'floor', item: f })}><Icon className="bi bi-trash" /></button>
                     </div>
@@ -202,6 +217,9 @@ export default function HostelSetupPage() {
       <FloorModal show={dialog?.type === 'floor'} buildingId={dialog?.building?.id} buildingName={dialog?.building?.name}
         floor={dialog?.floor || null} nextLevel={dialog?.nextLevel ?? 0} onClose={closeDialog} onSaved={saved} />
       <RoomModal show={dialog?.type === 'room'} floorId={dialog?.floorId} floors={allFloors} room={dialog?.room || null} onClose={closeDialog} onSaved={saved} />
+      <BulkRoomsModal show={dialog?.type === 'rooms'} floorId={dialog?.floorId} floorName={dialog?.floorName}
+        existingRooms={dialog?.floorRooms} floorLevel={dialog?.floorLevel}
+        onClose={closeDialog} onSaved={saved} />
       {bedsRoomId && <RoomBedsModal roomId={bedsRoomId} canManage={canRoom} onClose={() => setBedsRoomId(null)} onChanged={refresh} />}
       <ConfirmDialog show={!!confirm} variant="danger" confirmLabel="Delete"
         title={confirm && `Delete ${confirm.kind}`}

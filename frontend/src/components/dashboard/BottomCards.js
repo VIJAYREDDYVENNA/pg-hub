@@ -40,6 +40,12 @@ export function UpcomingVacanciesCard({ hostelId }) {
             {data.summary.overdueCheckouts > 0 && (
               <div className="small text-danger mt-3"><Icon className="bi bi-exclamation-circle me-1" />{data.summary.overdueCheckouts} resident(s) past their expected checkout date</div>
             )}
+            {data.summary.pendingVacateRequests > 0 && (
+              <Link to="/vacancies" className="small d-block mt-2">
+                <Icon className="bi bi-box-arrow-right me-1" />
+                {data.summary.pendingVacateRequests} resident(s) have given notice and are waiting for a decision
+              </Link>
+            )}
             <div className="small text-muted-hh mt-2">{data.summary.currentlyAvailableBeds} beds free right now · {data.summary.reservedBeds} reserved</div>
           </>
         )}

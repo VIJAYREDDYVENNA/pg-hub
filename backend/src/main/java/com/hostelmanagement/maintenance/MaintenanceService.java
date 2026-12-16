@@ -53,6 +53,8 @@ public class MaintenanceService {
     private final BedRepository bedRepository;
     private final StaffRepository staffRepository;
     private final HostelRepository hostelRepository;
+    private final com.hostelmanagement.resident.ResidentRepository residentRepository;
+    private final com.hostelmanagement.auth.UserRepository userRepository;
     private final ExpenseRepository expenseRepository;
     private final BedLocationQueries locationQueries;
     private final FileStorageService fileStorage;
@@ -88,7 +90,9 @@ public class MaintenanceService {
                                  String priority, String status, boolean blocksAvailability,
                                  BigDecimal estimatedCost, BigDecimal actualCost, Long assignedStaffId,
                                  String assignedStaffName, Instant createdAt, Instant updatedAt, Instant resolvedAt,
-                                 String resolutionNotes, List<HistoryDto> history, List<FileDto> images) {
+                                 String resolutionNotes, List<HistoryDto> history, List<FileDto> images,
+                                 /* Who raised it: a staff member, or a resident through the resident app. */
+                                 String reportedByName, boolean raisedByResident, Long reportedByResidentId) {
     }
 
     @Transactional(readOnly = true)
@@ -108,8 +112,38 @@ public class MaintenanceService {
         Map<Long, String> bedLabels = new HashMap<>();
         bedRepository.findAllById(result.getContent().stream().map(MaintenanceRequest::getBedId)
                 .filter(Objects::nonNull).distinct().toList()).forEach(b -> bedLabels.put(b.getId(), b.getBedLabel()));
+        Map<Long, String> reporters = reporterNames(result.getContent());
         return PageResponse.of(result, m -> toDto(m, hostelNames.get(m.getHostelId()), roomNumbers.get(m.getRoomId()),
-                bedLabels.get(m.getBedId()), staffNames.get(m.getAssignedStaffId()), List.of(), List.of()));
+                bedLabels.get(m.getBedId()), staffNames.get(m.getAssignedStaffId()), List.of(), List.of(),
+                reporterName(m, reporters)));
+    }
+
+    /**
+     * Names of whoever raised each request. Staff-raised rows resolve against {@code users}, resident-raised
+     * ones against {@code residents}; the two reporter columns are mutually exclusive.
+     */
+    private Map<Long, String> reporterNames(List<MaintenanceRequest> rows) {
+        Map<Long, String> names = new HashMap<>();
+        List<Long> residentIds = rows.stream().map(MaintenanceRequest::getReportedByResidentId)
+                .filter(Objects::nonNull).distinct().toList();
+        if (!residentIds.isEmpty()) {
+            residentRepository.findAllById(residentIds)
+                    .forEach(r -> names.put(-r.getId(), r.getFullName()));
+        }
+        List<Long> userIds = rows.stream().map(MaintenanceRequest::getReportedBy)
+                .filter(Objects::nonNull).distinct().toList();
+        if (!userIds.isEmpty()) {
+            userRepository.findAllById(userIds).forEach(u -> names.put(u.getId(), u.getFullName()));
+        }
+        return names;
+    }
+
+    /** Resident ids are keyed negative so the two id spaces cannot collide in one map. */
+    private static String reporterName(MaintenanceRequest m, Map<Long, String> names) {
+        if (m.getReportedByResidentId() != null) {
+            return names.get(-m.getReportedByResidentId());
+        }
+        return m.getReportedBy() == null ? null : names.get(m.getReportedBy());
     }
 
     @Transactional(readOnly = true)
@@ -129,7 +163,8 @@ public class MaintenanceService {
         return toDto(m, hostelName, roomNumber, bedLabel, staff.get(m.getAssignedStaffId()),
                 history.stream().map(h -> new HistoryDto(h.getId(), h.getStatusFrom(), h.getStatusTo(), h.getStaffId(),
                         staff.get(h.getStaffId()), h.getNote(), h.getCreatedAt())).toList(),
-                fileStorage.list("MAINTENANCE", id));
+                fileStorage.list("MAINTENANCE", id),
+                reporterName(m, reporterNames(List.of(m))));
     }
 
     MaintenanceRequest getEntity(Long id) {
@@ -286,11 +321,13 @@ public class MaintenanceService {
     }
 
     private static MaintenanceDto toDto(MaintenanceRequest m, String hostelName, String roomNumber, String bedLabel,
-                                        String staffName, List<HistoryDto> history, List<FileDto> images) {
+                                        String staffName, List<HistoryDto> history, List<FileDto> images,
+                                        String reporterName) {
         return new MaintenanceDto(m.getId(), m.getHostelId(), hostelName, m.getRoomId(), roomNumber, m.getBedId(),
                 bedLabel, m.getTitle(), m.getDescription(), m.getCategory(), m.getPriority(), m.getStatus(),
                 m.isBlocksAvailability(), m.getEstimatedCost(), m.getActualCost(), m.getAssignedStaffId(), staffName,
-                m.getCreatedAt(), m.getUpdatedAt(), m.getResolvedAt(), m.getResolutionNotes(), history, images);
+                m.getCreatedAt(), m.getUpdatedAt(), m.getResolvedAt(), m.getResolutionNotes(), history, images,
+                reporterName, m.getReportedByResidentId() != null, m.getReportedByResidentId());
     }
 
     private static boolean blank(String s) {

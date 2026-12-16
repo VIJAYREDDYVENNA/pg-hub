@@ -14,10 +14,13 @@ public record OwnerSettingsDto(
         @NotNull @DecimalMin("0.00") BigDecimal lateFeeAmount,
         @Min(0) @Max(30) int reminderDaysBefore,
         boolean autoRemindersEnabled,
-        String currencyCode) {
+        String currencyCode,
+        @Min(0) @Max(180) int noticePeriodDays,
+        @Min(0) @Max(730) int portalGraceDays) {
 
     public static OwnerSettingsDto from(OwnerSettings s) {
         return new OwnerSettingsDto(s.getVacancyWarningDays(), s.getPaymentGraceDays(), s.getLateFeeAmount(),
-                s.getReminderDaysBefore(), s.isAutoRemindersEnabled(), s.getCurrencyCode());
+                s.getReminderDaysBefore(), s.isAutoRemindersEnabled(), s.getCurrencyCode(),
+                s.getNoticePeriodDays(), s.getPortalGraceDays());
     }
 }

@@ -87,3 +87,5 @@ body { max-width: 100%; overflow-x: clip; }
   .hh-qa { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hh-alert-time { display: none; }
 }
+
+/* The resident app has its own stylesheet: see styles/resident.css. */

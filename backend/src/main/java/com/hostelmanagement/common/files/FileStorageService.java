@@ -51,6 +51,44 @@ public class FileStorageService {
     @Transactional
     public FileAttachment store(MultipartFile file, String entityType, Long entityId, Long hostelId,
                                 String category, boolean imagesOnly) {
+        return store(file, entityType, entityId, hostelId, category, imagesOnly, CurrentUser.get().ownerId());
+    }
+
+    /**
+     * Stores a file against an explicitly named owner. The platform super admin has no ownerId of its own but
+     * may upload hostel photos on an owner's behalf; every other caller should use the overload above, which
+     * takes the owner from the signed-in principal.
+     */
+    @Transactional
+    public FileAttachment store(MultipartFile file, String entityType, Long entityId, Long hostelId,
+                                String category, boolean imagesOnly, Long ownerId) {
+        return storeInternal(file, entityType, entityId, hostelId, category, imagesOnly, ownerId,
+                CurrentUser.get().userId());
+    }
+
+    /**
+     * Stores a file uploaded by a resident through the resident portal.
+     *
+     * <p>A resident is not a row in {@code users}, so {@code uploaded_by} is deliberately left null -
+     * the column is nullable and nothing in the API exposes it. The acting resident is recorded in the
+     * audit log by the caller instead. The owner has to be passed in because the security context holds
+     * a {@code ResidentPrincipal} on these requests, so {@code CurrentUser.get()} would throw.
+     *
+     * <p>Named rather than overloaded on purpose: an eighth trailing {@code Long} beside the existing
+     * {@code ownerId} overload would be a mis-call waiting to happen, and the method name is what
+     * documents that this upload has no staff user behind it.
+     */
+    @Transactional
+    public FileAttachment storeForResident(MultipartFile file, String entityType, Long entityId, Long hostelId,
+                                           String category, boolean imagesOnly, Long ownerId) {
+        return storeInternal(file, entityType, entityId, hostelId, category, imagesOnly, ownerId, null);
+    }
+
+    private FileAttachment storeInternal(MultipartFile file, String entityType, Long entityId, Long hostelId,
+                                         String category, boolean imagesOnly, Long ownerId, Long uploadedBy) {
+        if (ownerId == null) {
+            throw ApiException.badRequest("An upload must belong to an owner account");
+        }
         if (file == null || file.isEmpty()) {
             throw ApiException.badRequest("Please choose a file to upload");
         }
@@ -62,7 +100,6 @@ public class FileStorageService {
             throw ApiException.badRequest(imagesOnly ? "Only JPG, PNG or WEBP images are allowed"
                     : "Only JPG, PNG, WEBP images or PDF documents are allowed");
         }
-        AuthUser user = CurrentUser.get();
         String storedName = UUID.randomUUID().toString().replace("-", "") + EXTENSIONS.get(type);
         try {
             Path dir = baseDir();
@@ -78,7 +115,7 @@ public class FileStorageService {
             throw new IllegalStateException("Could not store uploaded file", e);
         }
         FileAttachment f = new FileAttachment();
-        f.setOwnerId(user.ownerId());
+        f.setOwnerId(ownerId);
         f.setHostelId(hostelId);
         f.setEntityType(entityType);
         f.setEntityId(entityId);
@@ -87,7 +124,7 @@ public class FileStorageService {
         f.setStoredName(storedName);
         f.setContentType(type);
         f.setSizeBytes(file.getSize());
-        f.setUploadedBy(user.userId());
+        f.setUploadedBy(uploadedBy);
         f.setCreatedAt(Instant.now());
         return repository.save(f);
     }
@@ -95,6 +132,15 @@ public class FileStorageService {
     @Transactional(readOnly = true)
     public FileAttachment getAccessible(Long id) {
         AuthUser user = CurrentUser.get();
+        if (user.isSuperAdmin()) {
+            // The super admin manages hostel records across owners, so it may see hostel photos. It is
+            // deliberately given nothing else: resident documents and payment QRs stay with their owner.
+            FileAttachment f = repository.findById(id).orElseThrow(() -> ApiException.notFound("File"));
+            if (!"HOSTEL".equals(f.getEntityType())) {
+                throw ApiException.notFound("File");
+            }
+            return f;
+        }
         FileAttachment f = repository.findById(id)
                 .filter(x -> x.getOwnerId().equals(user.ownerId()))
                 .orElseThrow(() -> ApiException.notFound("File"));

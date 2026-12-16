@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import StatusBadge from '../common/StatusBadge';
 import { EmptyState } from '../common/States';
 import CheckoutDialog from './CheckoutDialog';
+import PortalAccessCard from './PortalAccessCard';
 import { EditAdmissionModal, TransferModal } from './AdmissionDialogs';
 import { ADMISSION_STATUS } from './ResidentBits';
 import { useAuth } from '../../context/AuthContext';
@@ -118,6 +119,8 @@ export default function StayTab({ profile, onChanged }) {
           </div>
         ))}
       </section>
+
+      <PortalAccessCard residentId={profile.id} residentName={profile.fullName} />
 
       <EditAdmissionModal admission={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); onChanged(); }} />
       <TransferModal admission={transferring} onClose={() => setTransferring(null)} onDone={() => { setTransferring(null); onChanged(); }} />

@@ -14,6 +14,8 @@ const upload = (url, file, params) => {
 };
 
 export const authApi = {
+  /** The one sign-in for everyone; `identifier` is an e-mail address (staff) or a mobile (resident). */
+  signIn: (identifier, password) => post('/auth/sign-in', { identifier, password }),
   login: (email, password) => post('/auth/login', { email, password }),
   logout: () => post('/auth/logout'),
   me: () => get('/auth/me'),
@@ -36,7 +38,8 @@ export const hostelApi = {
   create: (body) => post('/hostels', body),
   update: (id, body) => put(`/hostels/${id}`, body),
   remove: (id) => del(`/hostels/${id}`),
-  uploadImage: (id, file) => upload(`/hostels/${id}/image`, file),
+  addImage: (id, file) => upload(`/hostels/${id}/images`, file),
+  removeImage: (id, imageId) => del(`/hostels/${id}/images/${imageId}`),
   structure: (id) => get(`/hostels/${id}/structure`),
   buildingView: (id, buildingId, floorId) => get(`/hostels/${id}/building-view`, { buildingId, floorId }),
 };
@@ -61,6 +64,8 @@ export const roomApi = {
   list: (params) => get('/rooms', params),
   get: (id) => get(`/rooms/${id}`),
   create: (body) => post('/rooms', body),
+  /** Adds a whole floor's rooms at once: { floorId, rooms: [...] }. All or nothing. */
+  createBulk: (body) => post('/rooms/bulk', body),
   update: (id, body) => put(`/rooms/${id}`, body),
   remove: (id) => del(`/rooms/${id}`),
 };
@@ -80,6 +85,8 @@ export const residentApi = {
   deactivate: (id) => post(`/residents/${id}/deactivate`),
   uploadPhoto: (id, file) => upload(`/residents/${id}/photo`, file),
   uploadDocument: (id, file, category) => upload(`/residents/${id}/documents`, file, { category }),
+  portalAccess: (id) => get(`/residents/${id}/portal-access`),
+  setPortalAccess: (id, enabled) => put(`/residents/${id}/portal-access`, { enabled }),
 };
 
 export const admissionApi = {
@@ -184,6 +191,82 @@ export const announcementApi = {
   create: (body) => post('/announcements', body),
 };
 
+/** Staff view of residents' leaving requests. Approving one feeds the vacancy forecast. */
+export const vacateApi = {
+  list: (params) => get('/vacate-requests', params),
+  approve: (id, body) => post(`/vacate-requests/${id}/approve`, body),
+  reject: (id, body) => post(`/vacate-requests/${id}/reject`, body),
+};
+
+/**
+ * The resident app. Named apart from `residentApi` above, which is the staff-side CRUD for resident
+ * records — these are the endpoints a signed-in resident calls for themselves.
+ */
+export const residentPortalApi = {
+  requestCode: (mobile) => post('/resident/auth/otp', { mobile }),
+  // Development only; 404 when the switch is off, which is how the UI knows to hide the panel.
+  devResidents: () => get('/resident/auth/dev/residents'),
+  devSignIn: (residentId) => post('/resident/auth/dev/sign-in', { residentId }),
+  verifyCode: (challengeId, code) => post('/resident/auth/verify', { challengeId, code }),
+  selectProfile: (challengeId, selectionToken, residentId) =>
+    post('/resident/auth/select', { challengeId, selectionToken, residentId }),
+  logout: () => post('/resident/auth/logout'),
+
+  me: () => get('/resident/me'),
+  dashboard: () => get('/resident/dashboard'),
+  announcements: (limit) => get('/resident/announcements', { limit }),
+
+  invoices: () => get('/resident/invoices'),
+  payments: () => get('/resident/payments'),
+  paymentConfig: () => get('/resident/payment-config'),
+  attempts: (invoiceId) => get(`/resident/invoices/${invoiceId}/attempts`),
+  receiptUrl: (paymentId) => `/resident/payments/${paymentId}/receipt.pdf`,
+  // Same shape as onlinePaymentApi.forInvoice and publicPayApi.forLink, so PayPanel is reused as-is.
+  forInvoice: (invoiceId) => ({
+    createOrder: (amount) => post(`/resident/invoices/${invoiceId}/orders`, { amount }),
+    confirm: (providerOrderId, fields) => post('/resident/payments/confirm', { providerOrderId, fields }),
+    refresh: (attemptId) => post(`/resident/payments/attempts/${attemptId}/refresh`),
+  }),
+
+  passwordState: () => get('/resident/password'),
+  setPassword: (body) => put('/resident/password', body),
+
+  profile: () => get('/resident/profile'),
+  updateProfile: (body) => put('/resident/profile', body),
+  uploadPhoto: (file) => upload('/resident/photo', file),
+  photoUrl: () => '/api/resident/photo',
+
+  documents: () => get('/resident/documents'),
+  documentSummary: () => get('/resident/documents/summary'),
+  uploadDocument: (id, file) => upload(`/resident/documents/${id}/file`, file),
+  documentFileUrl: (id) => `/resident/documents/${id}/file`,
+
+  complaints: () => get('/resident/complaints'),
+  complaint: (id) => get(`/resident/complaints/${id}`),
+  raiseComplaint: (body) => post('/resident/complaints', body),
+
+  vacateRequests: () => get('/resident/vacate-requests'),
+  giveNotice: (body) => post('/resident/vacate-requests', body),
+  withdrawNotice: (id) => post(`/resident/vacate-requests/${id}/withdraw`),
+};
+
+/** Staff side: what has been asked of a resident, and what has arrived. */
+export const documentRequestApi = {
+  list: (params) => get('/document-requests', params),
+  summary: (hostelId) => get('/document-requests/summary', { hostelId }),
+  raise: (body) => post('/document-requests', body),
+  cancel: (id) => post(`/document-requests/${id}/cancel`),
+};
+
+/** The owner's reusable required-documents checklist. */
+export const documentRequirementApi = {
+  list: (hostelId) => get('/document-requirements', { hostelId }),
+  create: (body) => post('/document-requirements', body),
+  update: (id, body) => put(`/document-requirements/${id}`, body),
+  retire: (id) => post(`/document-requirements/${id}/retire`),
+  restore: (id) => post(`/document-requirements/${id}/restore`),
+};
+
 export const whatsappApi = {
   status: () => get('/whatsapp/status'),
   messages: (params) => get('/whatsapp/messages', params),
@@ -210,6 +293,14 @@ export const adminApi = {
   setOwnerStatus: (id, status, reason) => put(`/admin/owners/${id}/status`, { status, reason }),
   resetOwnerPassword: (id, newPassword) => post(`/admin/owners/${id}/reset-password`, { newPassword }),
   hostels: () => get('/admin/hostels'),
+  // Managing an owner's hostels from the platform side, so a new owner can be set up ready to use.
+  ownerHostels: (ownerId) => get(`/admin/owners/${ownerId}/hostels`),
+  createHostel: (ownerId, body) => post(`/admin/owners/${ownerId}/hostels`, body),
+  hostel: (id) => get(`/admin/hostels/${id}`),
+  updateHostel: (id, body) => put(`/admin/hostels/${id}`, body),
+  removeHostel: (id) => del(`/admin/hostels/${id}`),
+  addHostelImage: (id, file) => upload(`/admin/hostels/${id}/images`, file),
+  removeHostelImage: (id, imageId) => del(`/admin/hostels/${id}/images/${imageId}`),
   activity: (params) => get('/admin/activity', params),
   settings: () => get('/admin/settings'),
   saveSettings: (body) => put('/admin/settings', body),

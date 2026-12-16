@@ -19,6 +19,7 @@ public final class Features {
     public static final String BULK_IMPORT_EXPORT = "BULK_IMPORT_EXPORT";
     public static final String CUSTOM_BRANDING = "CUSTOM_BRANDING";
     public static final String EXTENDED_AUDIT_RETENTION = "EXTENDED_AUDIT_RETENTION";
+    public static final String RESIDENT_PORTAL = "RESIDENT_PORTAL";
 
     private static final Map<String, FeatureDto> CATALOG = new LinkedHashMap<>();
 
@@ -30,6 +31,7 @@ public final class Features {
         add(BULK_IMPORT_EXPORT, "Bulk import / export", "Import residents and rooms, export data (when available)");
         add(CUSTOM_BRANDING, "Custom branding", "Owner logo and colours on receipts and pay pages (when available)");
         add(EXTENDED_AUDIT_RETENTION, "Extended audit retention", "Keep audit history longer (when available)");
+        add(RESIDENT_PORTAL, "Resident app", "Residents sign in to see notices, pay rent, raise complaints and give notice");
     }
 
     private Features() {

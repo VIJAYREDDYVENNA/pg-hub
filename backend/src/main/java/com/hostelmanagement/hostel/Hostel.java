@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Getter
@@ -39,6 +40,13 @@ public class Hostel extends BaseEntity {
     @Column(name = "pin_code", nullable = false, length = 10)
     private String pinCode;
 
+    /** Map pin, placed by dragging a marker. Null for hostels whose location was never set. */
+    @Column(precision = 10, scale = 7)
+    private BigDecimal latitude;
+
+    @Column(precision = 10, scale = 7)
+    private BigDecimal longitude;
+
     @Column(name = "contact_number", length = 20)
     private String contactNumber;
 
@@ -48,6 +56,7 @@ public class Hostel extends BaseEntity {
     @Column(name = "manager_user_id")
     private Long managerUserId;
 
+    /** The first gallery photo, mirrored here so existing single-image queries keep working. */
     @Column(name = "image_file_id")
     private Long imageFileId;
 

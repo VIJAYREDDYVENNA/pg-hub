@@ -6,6 +6,7 @@ import com.hostelmanagement.resident.dto.ResidentDtos.ConsentRequest;
 import com.hostelmanagement.resident.dto.ResidentDtos.ResidentProfile;
 import com.hostelmanagement.resident.dto.ResidentDtos.ResidentRequest;
 import com.hostelmanagement.resident.dto.ResidentDtos.ResidentSummary;
+import com.hostelmanagement.resident.portal.ResidentPortalAccessService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -33,6 +34,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class ResidentController {
 
     private final ResidentService service;
+    private final ResidentPortalAccessService portalAccess;
 
     @Operation(summary = "Search residents. status: REGISTERED, ACTIVE, CHECKED_OUT, INACTIVE, VACATING_SOON")
     @GetMapping
@@ -91,5 +93,22 @@ public class ResidentController {
     public FileDto document(@PathVariable Long id, @RequestPart("file") MultipartFile file,
                             @RequestParam(required = false) String category) {
         return service.uploadDocument(id, file, category);
+    }
+
+    @Operation(summary = "Whether this resident can sign in to the resident app")
+    @GetMapping("/{id}/portal-access")
+    public ResidentPortalAccessService.PortalAccessDto portalAccess(@PathVariable Long id) {
+        return portalAccess.get(id);
+    }
+
+    @Operation(summary = "Give or withdraw this resident's access to the resident app")
+    @PutMapping("/{id}/portal-access")
+    @PreAuthorize("hasAuthority('PERM_RESIDENT_PORTAL_MANAGE')")
+    public ResidentPortalAccessService.PortalAccessDto setPortalAccess(@PathVariable Long id,
+                                                                      @Valid @RequestBody PortalAccessRequest req) {
+        return portalAccess.set(id, req.enabled());
+    }
+
+    public record PortalAccessRequest(boolean enabled) {
     }
 }

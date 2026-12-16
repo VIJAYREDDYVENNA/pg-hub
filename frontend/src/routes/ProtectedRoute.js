@@ -5,17 +5,19 @@ import Icon from '../components/common/Icon';
 
 /**
  * Requires a signed-in user; optionally a permission (`perm`), the owner role (`ownerOnly`) or the platform
- * super-admin area (`superAdmin`). Super admins and owner/manager users live in separate portals: each is redirected
- * to its own home when it opens the other's URL. The backend enforces the same rules on every API call.
+ * super-admin area (`superAdmin`). There are three portals — staff (owners and managers), super admin and
+ * residents — and each is redirected to its own home when it opens another's URL. The backend enforces the
+ * same rules on every API call; in the resident case by refusing a resident token on any staff endpoint.
  */
 export default function ProtectedRoute({ children, perm, ownerOnly = false, superAdmin = false }) {
-  const { user, initializing, can, isOwner, isSuperAdmin } = useAuth();
+  const { user, initializing, can, isOwner, isSuperAdmin, isResident } = useAuth();
   const location = useLocation();
   if (initializing) return <LoadingState label="Checking your session…" />;
   if (!user) {
-    return <Navigate to={superAdmin ? '/super-admin/login' : '/login'} replace
+    return <Navigate to="/login" replace
       state={{ from: location.pathname + location.search }} />;
   }
+  if (isResident) return <Navigate to="/resident" replace />;
   if (superAdmin && !isSuperAdmin) return <Navigate to="/" replace />;
   if (!superAdmin && isSuperAdmin) return <Navigate to="/super-admin/dashboard" replace />;
   if ((perm && !can(perm)) || (ownerOnly && !isOwner)) {
@@ -29,5 +31,17 @@ export default function ProtectedRoute({ children, perm, ownerOnly = false, supe
       </div>
     );
   }
+  return children;
+}
+
+/** Guards the resident app. A staff user who opens a /resident URL is sent back to their own dashboard. */
+export function ResidentRoute({ children }) {
+  const { user, initializing, isResident } = useAuth();
+  const location = useLocation();
+  if (initializing) return <LoadingState label="Checking your session…" />;
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  }
+  if (!isResident) return <Navigate to="/" replace />;
   return children;
 }

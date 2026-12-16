@@ -34,32 +34,52 @@ export function AuthShell({ children }) {
 }
 
 const DEMO = [
-  { label: 'Super Admin', email: 'superadmin@hostelhub.dev', password: 'Admin@12345', superAdmin: true },
-  { label: 'Owner', email: 'owner@hostelhub.dev', password: 'Owner@123' },
-  { label: 'Manager', email: 'manager@hostelhub.dev', password: 'Manager@123' },
+  { label: 'Super Admin', identifier: 'superadmin@hostelhub.dev', password: 'Admin@12345' },
+  { label: 'Owner', identifier: 'owner@hostelhub.dev', password: 'Owner@123' },
+  { label: 'Manager', identifier: 'manager@hostelhub.dev', password: 'Manager@123' },
 ];
 
+/** Where a signed-in user belongs, used when someone who is already in opens the sign-in page. */
+const homeFor = (user) => {
+  if (user?.roles?.includes('RESIDENT')) return '/resident';
+  if (user?.roles?.includes('SUPER_ADMIN')) return '/super-admin/dashboard';
+  return '/';
+};
+
+/**
+ * The one sign-in page: owners, managers, the platform administrator and residents.
+ *
+ * <p>Nobody has to know which door is theirs — the identifier decides. An e-mail address is a staff
+ * account, a mobile number is a resident, and the backend returns the matching session along with
+ * where to go next. Residents who have not set a password can switch to a one-time code instead.
+ */
 export default function LoginPage() {
-  const { user, login, expired } = useAuth();
+  const { user, signIn, expired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState(null);
   const [show, setShow] = useState(false);
-  const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm({ defaultValues: { email: '', password: '', remember: true } });
+  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = useForm({
+    defaultValues: { identifier: '', password: '' },
+  });
 
-  // Arriving from the Super Admin page's development shortcuts pre-fills the form.
+  // Arriving from an old /super-admin/login or /resident/login link can pre-fill the form.
   useEffect(() => {
     const pre = location.state?.prefill;
-    if (pre) { setValue('email', pre.email); setValue('password', pre.password); }
+    if (pre) { setValue('identifier', pre.identifier || pre.email || ''); setValue('password', pre.password || ''); }
   }, [location.state, setValue]);
 
-  if (user) return <Navigate to={user.roles?.includes('SUPER_ADMIN') ? '/super-admin/dashboard' : (location.state?.from || '/')} replace />;
+  if (user) return <Navigate to={location.state?.from || homeFor(user)} replace />;
 
-  const onSubmit = async ({ email, password }) => {
+  const identifier = watch('identifier') || '';
+  // Shown once it is clear they are not typing an e-mail address, so residents are offered the code.
+  const looksLikeMobile = identifier.replace(/\D/g, '').length >= 6 && !identifier.includes('@');
+
+  const onSubmit = async (values) => {
     setError(null);
     try {
-      await login(email.trim(), password, 'tenant');
-      navigate(location.state?.from || '/', { replace: true });
+      const { home } = await signIn(values.identifier.trim(), values.password);
+      navigate(location.state?.from || home, { replace: true });
     } catch (e) {
       setError(errorMessage(e, 'Unable to sign in'));
     }
@@ -73,19 +93,22 @@ export default function LoginPage() {
       </div>
       <span className="hh-auth-chip mb-3"><Icon className="bi bi-stars" />Welcome back</span>
       <h2 className="fw-bold mb-1" style={{ fontSize: '1.65rem' }}>Sign in to your account</h2>
-      <p className="text-muted-hh mb-4 small">Manage your hostels, residents and payments.</p>
+      <p className="text-muted-hh mb-4 small">
+        Owners, managers and residents all sign in here.
+      </p>
       {expired && !error && <div className="alert alert-warning py-2 small"><Icon className="bi bi-clock-history me-2" />Your session expired. Please sign in again.</div>}
       {error && <div className="alert alert-danger py-2 small" role="alert"><Icon className="bi bi-exclamation-circle me-2" />{error}</div>}
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <div className="mb-3">
-          <label htmlFor="email" className="form-label">Email address</label>
+          <label htmlFor="identifier" className="form-label">Email address or mobile number</label>
           <div className="input-icon">
-            <Icon className="bi bi-envelope" />
-            <input id="email" type="email" autoComplete="username" placeholder="you@example.com"
-              className={`form-control form-control-lg ${errors.email ? 'is-invalid' : ''}`}
-              {...register('email', { required: 'Enter your email', pattern: { value: /\S+@\S+\.\S+/, message: 'Enter a valid email' } })} />
+            <Icon className="bi bi-person" />
+            <input id="identifier" type="text" autoComplete="username" placeholder="you@example.com or 9876543210"
+              className={`form-control form-control-lg ${errors.identifier ? 'is-invalid' : ''}`}
+              {...register('identifier', { required: 'Enter your email address or mobile number' })} />
           </div>
-          {errors.email && <div className="invalid-feedback d-block">{errors.email.message}</div>}
+          {errors.identifier && <div className="invalid-feedback d-block">{errors.identifier.message}</div>}
+          <div className="form-text">Staff use their email address. Residents use their mobile number.</div>
         </div>
         <div className="mb-2">
           <label htmlFor="password" className="form-label">Password</label>
@@ -108,21 +131,31 @@ export default function LoginPage() {
           {isSubmitting ? <span className="spinner-border spinner-border-sm me-2" /> : <Icon className="bi bi-box-arrow-in-right me-2" />}Sign in
         </button>
       </form>
+
+      {/* Residents need not have a password at all, and have no e-mail for a reset link, so the
+          one-time code is both their first way in and their way back after forgetting one. */}
+      <div className={`text-center mt-3 ${looksLikeMobile ? '' : 'opacity-75'}`}>
+        <Link to="/resident/code" state={{ mobile: looksLikeMobile ? identifier.trim() : '' }}
+          className="small fw-medium">
+          <Icon className="bi bi-chat-dots me-1" />
+          Resident? Sign in with a one-time code instead
+        </Link>
+      </div>
       {process.env.NODE_ENV !== 'production' && (
         <div className="hh-demo-box mt-4">
           <div className="fw-semibold mb-2"><Icon className="bi bi-info-circle me-1" />Development accounts</div>
           <div className="d-flex flex-wrap gap-2">
             {DEMO.map((d) => (
-              <button key={d.email} type="button" onClick={() => {
-                // Platform administrators sign in on their own page; carry the dev credentials over.
-                if (d.superAdmin) { navigate('/super-admin/login', { state: { prefill: { email: d.email, password: d.password } } }); return; }
-                setValue('email', d.email); setValue('password', d.password);
+              <button key={d.identifier} type="button" onClick={() => {
+                setValue('identifier', d.identifier); setValue('password', d.password);
               }}>
                 {d.label}
               </button>
             ))}
           </div>
-          <div className="text-muted-hh mt-2" style={{ fontSize: '.72rem' }}>Click to fill the form, then press Sign in (Super Admin opens its own sign-in page).</div>
+          <div className="text-muted-hh mt-2" style={{ fontSize: '.72rem' }}>
+            Click to fill the form, then press Sign in. For a resident, use the one-time code link above.
+          </div>
         </div>
       )}
       <p className="text-center text-muted-hh small mt-4 mb-0">© {new Date().getFullYear()} HostelHub</p>

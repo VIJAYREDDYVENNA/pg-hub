@@ -7,6 +7,7 @@ import './styles/tables.css';
 import './styles/designer.css';
 import './styles/expenses.css';
 import './styles/responsive.css';
+import './styles/resident.css';
 import App from './App';
 import { applyTheme, readTheme } from './hooks/useTheme';
 import { AuthProvider } from './context/AuthContext';

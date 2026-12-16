@@ -12,8 +12,8 @@ function renderRoute(element, route = '/secret') {
     <Routes>
       <Route path="/secret" element={element} />
       <Route path="/login" element={<div>Login page</div>} />
-      <Route path="/super-admin/login" element={<div>Super admin login page</div>} />
       <Route path="/super-admin/dashboard" element={<div>Super admin home</div>} />
+      <Route path="/resident" element={<div>Resident home</div>} />
       <Route path="/" element={<div>Owner home</div>} />
     </Routes>,
     { route }
@@ -73,10 +73,24 @@ describe('ProtectedRoute', () => {
     expect(screen.queryByText('Platform page')).not.toBeInTheDocument();
   });
 
-  test('a signed-out visitor to a platform page goes to the Super Admin login', () => {
+  test('a signed-out visitor goes to the one sign-in page, whichever area they asked for', () => {
+    // There is a single sign-in for owners, managers, the platform administrator and residents; the
+    // identifier decides which kind of account it is, so there is no per-role login to send them to.
     setAuth({ user: null });
-    renderRoute(<ProtectedRoute superAdmin><div>Platform page</div></ProtectedRoute>);
-    expect(screen.getByText('Super admin login page')).toBeInTheDocument();
+    const platform = renderRoute(<ProtectedRoute superAdmin><div>Platform page</div></ProtectedRoute>);
+    expect(screen.getByText('Login page')).toBeInTheDocument();
+    platform.unmount();
+
+    setAuth({ user: null });
+    renderRoute(<ProtectedRoute><div>Owner page</div></ProtectedRoute>);
+    expect(screen.getByText('Login page')).toBeInTheDocument();
+  });
+
+  test('a resident who opens a staff page is sent to their own app', () => {
+    setAuth({ user: { fullName: 'Asha', roles: ['RESIDENT'], permissions: [] } });
+    renderRoute(<ProtectedRoute><div>Owner page</div></ProtectedRoute>);
+    expect(screen.getByText('Resident home')).toBeInTheDocument();
+    expect(screen.queryByText('Owner page')).not.toBeInTheDocument();
   });
 });
 

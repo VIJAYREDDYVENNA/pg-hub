@@ -32,6 +32,7 @@ public class DashboardService {
     private final HostelAccessService hostelAccess;
     private final OccupancyQueries occupancyQueries;
     private final VacancyForecastService vacancyService;
+    private final com.hostelmanagement.vacate.VacateRequestService vacateRequests;
     private final PaymentQueries paymentQueries;
     private final AdmissionQueries admissionQueries;
     private final MaintenanceService maintenanceService;
@@ -42,6 +43,8 @@ public class DashboardService {
                                    long totalBeds, long occupiedBeds, long vacantBeds, long reservedBeds,
                                    long maintenanceBeds, BigDecimal occupancyPercent, long vacating7Days,
                                    long vacating15Days, long vacating30Days, long overdueCheckouts,
+                                   /* Residents who have given notice and are waiting for a decision. */
+                                   long pendingVacateRequests,
                                    /* Financial fields are null when the user lacks PAYMENT_VIEW. */
                                    BigDecimal todayCollections, AmountCount dueToday, AmountCount overdue,
                                    BigDecimal totalOutstanding, BigDecimal monthCollections) {
@@ -64,6 +67,7 @@ public class DashboardService {
                 t.totalRooms(), t.totalBeds(), t.occupiedBeds(), t.vacantBeds(), t.reservedBeds(), t.maintenanceBeds(),
                 t.occupancyPercent(), vacancyService.vacatingWithin(scope, 7), vacancyService.vacatingWithin(scope, 15),
                 vacancyService.vacatingWithin(scope, 30), vacancyService.overdueCheckouts(scope),
+                vacateRequests.pendingCount(hostelId),
                 f == null ? null : f.todayCollections(), f == null ? null : f.dueToday(), f == null ? null : f.overdue(),
                 f == null ? null : f.totalOutstanding(), f == null ? null : f.monthCollections());
     }

@@ -11,6 +11,7 @@ import { useHostels } from '../context/HostelContext';
 import { dashboardApi } from '../services/endpoints';
 import { addDays, date, number, telLink, today, whatsappLink } from '../utils/format';
 import Icon from '../components/common/Icon';
+import LeavingRequestsPanel from '../components/vacancies/LeavingRequestsPanel';
 
 const PRESETS = [7, 15, 30];
 
@@ -94,6 +95,9 @@ export default function VacanciesPage() {
     <>
       <PageHeader title="Vacancy forecast" icon="bi-calendar2-week" subtitle="Beds that are free now and beds expected to become free"
         actions={<HostelFilter className="w-auto" id="vac-hostel" />} />
+
+      {/* Approving a request here is what puts the bed into the forecast below. */}
+      <LeavingRequestsPanel hostelId={selectedHostelId} onChanged={reload} />
 
       <div className="hh-filters">
         <div className="nav nav-pills gap-1" role="tablist" aria-label="Forecast window">
