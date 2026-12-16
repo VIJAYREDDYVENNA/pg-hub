@@ -7,6 +7,8 @@ backend/.env
 backend/target/
 backend/data/
 backend/logs/
+# Uploaded files (resident ID documents): never in git
+data/
 *.log
 
 # Frontend
