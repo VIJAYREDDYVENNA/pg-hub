@@ -9,6 +9,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -120,8 +121,8 @@ class ResidentAuthTest extends PaymentIntegrationTestBase {
     }
 
     @Test
-    @DisplayName("five wrong codes burn the challenge and lock the number")
-    void repeatedWrongCodes_lockTheNumber() throws Exception {
+    @DisplayName("five wrong codes spend the challenge but do not lock the account")
+    void repeatedWrongCodes_spendOnlyTheCode() throws Exception {
         enablePortal(t.residentId(), "9811100066");
         String id = body(requestCode("9811100066")).get("challengeId").asText();
 
@@ -131,7 +132,10 @@ class ResidentAuthTest extends PaymentIntegrationTestBase {
         Boolean locked = jdbc.queryForObject(
                 "SELECT locked_until IS NOT NULL FROM resident_logins WHERE resident_id = ?",
                 Boolean.class, t.residentId());
-        assertTrue(locked, "the number should be locked after repeated failures");
+        assertFalse(locked, "anyone who knows the number could otherwise lock its owner out");
+        Boolean spent = jdbc.queryForObject(
+                "SELECT consumed_at IS NOT NULL FROM resident_otp_codes WHERE challenge_id = ?", Boolean.class, id);
+        assertTrue(spent, "the guessed code must stop working");
     }
 
     @Test

@@ -63,11 +63,19 @@ public class SignInController {
     public ResponseEntity<SignInResponse> signIn(@Valid @RequestBody SignInRequest req, HttpServletRequest http) {
         String identifier = req.identifier().trim();
         rateLimiter.check("signin:" + http.getRemoteAddr());
-        rateLimiter.check("signin-id:" + identifier.toLowerCase(Locale.ROOT));
+        rateLimiter.check("signin-id:" + accountKey(identifier));
 
         return looksLikeEmail(identifier)
                 ? staffSession(identifier, req.password())
-                : residentSession(identifier, req.password());
+                : residentSession(identifier, req.password(), http.getRemoteAddr());
+    }
+
+    /** One bucket per account: "+91 98555 00202" and "9855500202" are the same resident. */
+    private String accountKey(String identifier) {
+        String digits = identifier.replaceAll("\\D", "");
+        return looksLikeEmail(identifier) || digits.length() < 10
+                ? identifier.toLowerCase(Locale.ROOT)
+                : digits.substring(digits.length() - 10);
     }
 
     /**
@@ -87,8 +95,8 @@ public class SignInController {
                 .body(body);
     }
 
-    private ResponseEntity<SignInResponse> residentSession(String mobile, String password) {
-        ResidentAuthService.Session session = residentAuthService.signInWithPassword(mobile, password)
+    private ResponseEntity<SignInResponse> residentSession(String mobile, String password, String clientIp) {
+        ResidentAuthService.Session session = residentAuthService.signInWithPassword(mobile, password, clientIp)
                 // Exactly the failure the staff path raises, so the shared form cannot be used to work
                 // out which numbers belong to a resident.
                 .orElseThrow(AuthService::invalidCredentials);

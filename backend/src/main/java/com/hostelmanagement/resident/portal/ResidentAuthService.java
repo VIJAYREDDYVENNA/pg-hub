@@ -15,6 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Deque;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.List;
 import java.util.Optional;
 
@@ -45,6 +49,14 @@ public class ResidentAuthService {
     private final AuditService auditService;
     private final AppProperties props;
     private final AppClock clock;
+
+    private static final int MAX_PASSWORD_FAILURES = 5;
+    private static final Duration PASSWORD_LOCK = Duration.ofMinutes(15);
+    /**
+     * Recent wrong passwords per number and client address. Keyed by both, so a guesser is locked out without
+     * locking the resident out from anywhere else. In memory, like the rate limiter: one instance only.
+     */
+    private final Map<String, Deque<Instant>> passwordFailures = new ConcurrentHashMap<>();
 
     /** Either a session, or the set of residents the caller must choose between plus the token to do so. */
     public record SignInResult(Session session, List<ResidentOtpService.Candidate> choices,
@@ -104,9 +116,14 @@ public class ResidentAuthService {
      * number nobody uses does not come back faster than one that does.
      */
     @Transactional
-    public Optional<Session> signInWithPassword(String rawMobile, String password) {
+    public Optional<Session> signInWithPassword(String rawMobile, String password, String clientIp) {
         String mobile = otpService.normalize(rawMobile);
         Instant now = clock.now();
+        String key = mobile + "|" + clientIp;
+        if (recentFailures(key, now) >= MAX_PASSWORD_FAILURES) {
+            passwordEncoder.matches(password, DUMMY_HASH);
+            return Optional.empty();
+        }
         List<ResidentLogin> candidates = logins.findByMobileNormalizedAndAccessEnabledTrue(mobile).stream()
                 .filter(l -> l.getPasswordHash() != null)
                 .filter(l -> l.getLockedUntil() == null || l.getLockedUntil().isBefore(now))
@@ -117,10 +134,24 @@ public class ResidentAuthService {
         }
         for (ResidentLogin login : candidates) {
             if (passwordEncoder.matches(password, login.getPasswordHash())) {
+                passwordFailures.remove(key);
                 return Optional.of(startSession(login.getResidentId()));
             }
         }
+        passwordFailures.computeIfAbsent(key, k -> new ConcurrentLinkedDeque<>()).add(now);
         return Optional.empty();
+    }
+
+    private int recentFailures(String key, Instant now) {
+        if (passwordFailures.size() > 10_000) {
+            passwordFailures.values().removeIf(q -> q.isEmpty() || q.peekLast().isBefore(now.minus(PASSWORD_LOCK)));
+        }
+        Deque<Instant> failures = passwordFailures.get(key);
+        if (failures == null) {
+            return 0;
+        }
+        failures.removeIf(at -> at.isBefore(now.minus(PASSWORD_LOCK)));
+        return failures.size();
     }
 
     /**

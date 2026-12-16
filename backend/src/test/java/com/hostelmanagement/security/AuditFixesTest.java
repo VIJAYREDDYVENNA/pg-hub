@@ -135,4 +135,52 @@ class AuditFixesTest extends PaymentIntegrationTestBase {
     private int notificationCount(AuthUser user) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM notifications WHERE user_id = ?", Integer.class, user.userId());
     }
+
+    private int passwordSignIn(String identifier, String ip) throws Exception {
+        return passwordSignIn(identifier, ip, PASSWORD);
+    }
+
+    private int passwordSignIn(String identifier, String ip, String password) throws Exception {
+        return mvc.perform(post("/api/auth/sign-in").with(r -> {
+            r.setRemoteAddr(ip);
+            return r;
+        }).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("identifier", identifier, "password", password))))
+                .andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    @DisplayName("B4: five wrong passwords lock out that guesser, not the resident")
+    void passwordLockout() throws Exception {
+        String mobile = residentMobile("9855500201");
+        for (int i = 0; i < 5; i++) {
+            assertEquals(401, passwordSignIn(mobile, "10.44.0.1", "wrong-password"));
+        }
+        assertEquals(401, passwordSignIn(mobile, "10.44.0.1"), "locked, even with the right password");
+        assertEquals(200, passwordSignIn(mobile, "10.44.0.2"), "the resident elsewhere is not locked out");
+    }
+
+    @Test
+    @DisplayName("B4: different spellings of one number share one rate limit")
+    void numberNormalisedBeforeLimit() throws Exception {
+        String[] spellings = {"9855500202", "+919855500202", "91 9855500202", "98555 00202", "98555-00202", "+91-98555-00202"};
+        for (int i = 0; i < 10; i++) {
+            passwordSignIn(spellings[i % spellings.length], "10.45.0." + i, "wrong-password");
+        }
+        assertEquals(429, passwordSignIn("(98555) 00202", "10.45.1.1", "wrong-password"));
+    }
+
+    @Test
+    @DisplayName("B4: wrong sign-in codes spend the code but do not lock the account")
+    void wrongCodesDoNotLockAccount() throws Exception {
+        String mobile = residentMobile("9855500203");
+        var challenge = body(mvc.perform(post("/api/resident/auth/otp").with(freshIp()).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("mobile", mobile)))).andReturn());
+        String wrong = "000000".equals(challenge.path("devCode").asText()) ? "000001" : "000000";
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/resident/auth/verify").with(freshIp()).contentType("application/json")
+                    .content(json.writeValueAsString(Map.of("challengeId", challenge.path("challengeId").asText(), "code", wrong))));
+        }
+        assertEquals(200, passwordSignIn(mobile, "10.46.0.1"));
+    }
 }
