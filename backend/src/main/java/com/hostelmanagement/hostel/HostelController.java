@@ -5,6 +5,7 @@ import com.hostelmanagement.hostel.dto.HostelDtos.HostelResponse;
 import com.hostelmanagement.occupancy.BuildingViewService;
 import com.hostelmanagement.occupancy.dto.OccupancyDtos.BuildingView;
 import com.hostelmanagement.occupancy.dto.OccupancyDtos.StructureNode;
+import com.hostelmanagement.common.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -43,6 +44,11 @@ public class HostelController {
     @GetMapping
     public List<HostelResponse> list() {
         return service.list();
+    }
+
+    @GetMapping(params = "page")
+    public PageResponse<HostelResponse> page(@RequestParam int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.slice(service.list(), page, size);
     }
 
     @GetMapping("/{id}")

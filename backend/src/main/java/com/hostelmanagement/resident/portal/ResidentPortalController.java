@@ -1,5 +1,6 @@
 package com.hostelmanagement.resident.portal;
 
+import com.hostelmanagement.common.PageResponse;
 import com.hostelmanagement.common.files.FileAttachment;
 import com.hostelmanagement.common.files.FileStorageService;
 import com.hostelmanagement.document.DocumentRequestService;
@@ -188,6 +189,11 @@ public class ResidentPortalController {
         return documents.mine();
     }
 
+    @GetMapping(value = "/documents", params = "page")
+    public PageResponse<DocumentRequestDto> documentsPage(@RequestParam int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.slice(documents.mine(), page, size);
+    }
+
     @Operation(summary = "How many documents I still owe, for the portal badge")
     @GetMapping("/documents/summary")
     public Map<String, Long> documentSummary() {
@@ -221,6 +227,11 @@ public class ResidentPortalController {
         return service.announcements(Math.min(Math.max(limit, 1), 100));
     }
 
+    @GetMapping(value = "/announcements", params = "page")
+    public PageResponse<AnnouncementDto> announcementsPage(@RequestParam int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.slice(service.announcements(500), page, size);
+    }
+
     // ------------------------------------------------------------------ money
 
     @GetMapping("/invoices")
@@ -228,9 +239,19 @@ public class ResidentPortalController {
         return service.invoices();
     }
 
+    @GetMapping(value = "/invoices", params = "page")
+    public PageResponse<InvoiceDto> invoicesPage(@RequestParam int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.slice(service.invoices(), page, size);
+    }
+
     @GetMapping("/payments")
     public List<PaymentDto> payments() {
         return service.payments();
+    }
+
+    @GetMapping(value = "/payments", params = "page")
+    public PageResponse<PaymentDto> paymentsPage(@RequestParam int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.slice(service.payments(), page, size);
     }
 
     @Operation(summary = "How this owner accepts payment, and whether online is switched on")
@@ -290,6 +311,11 @@ public class ResidentPortalController {
         return service.complaints();
     }
 
+    @GetMapping(value = "/complaints", params = "page")
+    public PageResponse<ComplaintDto> complaintsPage(@RequestParam int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.slice(service.complaints(), page, size);
+    }
+
     @GetMapping("/complaints/{id}")
     public ComplaintDto complaint(@PathVariable Long id) {
         return service.complaint(id);
@@ -306,6 +332,11 @@ public class ResidentPortalController {
     @GetMapping("/vacate-requests")
     public List<VacateRequestDto> vacateRequests() {
         return vacateRequests.mine();
+    }
+
+    @GetMapping(value = "/vacate-requests", params = "page")
+    public PageResponse<VacateRequestDto> vacateRequestsPage(@RequestParam int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.slice(vacateRequests.mine(), page, size);
     }
 
     @Operation(summary = "Give notice that I intend to leave")

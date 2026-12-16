@@ -1,6 +1,7 @@
 package com.hostelmanagement.document;
 
 import com.hostelmanagement.document.DocumentRequestService.DocumentRequestDto;
+import com.hostelmanagement.common.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -49,6 +50,15 @@ public class DocumentRequestController {
                                          @RequestParam(required = false) Long residentId,
                                          @RequestParam(required = false) String status) {
         return service.forStaff(hostelId, residentId, status);
+    }
+
+    @GetMapping(params = "page")
+    public PageResponse<DocumentRequestDto> page(@RequestParam(required = false) Long hostelId,
+                                                 @RequestParam(required = false) Long residentId,
+                                                 @RequestParam(required = false) String status,
+                                                 @RequestParam int page,
+                                                 @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.slice(service.forStaff(hostelId, residentId, status), page, size);
     }
 
     @GetMapping("/summary")

@@ -1,6 +1,7 @@
 package com.hostelmanagement.vacate;
 
 import com.hostelmanagement.vacate.VacateRequestService.VacateRequestDto;
+import com.hostelmanagement.common.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -40,6 +41,14 @@ public class VacateRequestController {
     public List<VacateRequestDto> list(@RequestParam(required = false) Long hostelId,
                                        @RequestParam(required = false) String status) {
         return service.forStaff(hostelId, status);
+    }
+
+    @GetMapping(params = "page")
+    public PageResponse<VacateRequestDto> page(@RequestParam(required = false) Long hostelId,
+                                               @RequestParam(required = false) String status,
+                                               @RequestParam int page,
+                                               @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.slice(service.forStaff(hostelId, status), page, size);
     }
 
     @Operation(summary = "Approve a request and set the expected checkout date on the admission")
