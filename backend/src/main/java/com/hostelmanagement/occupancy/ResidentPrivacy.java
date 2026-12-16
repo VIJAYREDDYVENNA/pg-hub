@@ -33,6 +33,15 @@ public final class ResidentPrivacy {
         return CurrentUser.get().has(Permissions.PAYMENT_VIEW);
     }
 
+    /**
+     * True when the request is from a staff user without PAYMENT_VIEW. False outside a staff request
+     * (scheduled jobs, seeding), where there is nobody to hide anything from.
+     */
+    public static boolean moneyHidden() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getPrincipal() instanceof AuthUser user && !user.has(Permissions.PAYMENT_VIEW);
+    }
+
     public static ResidentOnBed redact(ResidentOnBed r, AuthUser user) {
         if (r == null) {
             return null;

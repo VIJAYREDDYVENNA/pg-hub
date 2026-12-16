@@ -92,7 +92,7 @@ public class AdmissionQueries {
                     .orElse(allocs.isEmpty() ? null : allocs.get(0));
             result.add(new AdmissionDto(id, (Long) o[0], (String) o[1], (String) o[2], (Long) o[3], (String) o[4],
                     (LocalDate) o[5], (LocalDate) o[6], (Boolean) o[7], (LocalDate) o[8], (java.math.BigDecimal) o[9],
-                    (java.math.BigDecimal) o[10], (String) o[11], (Integer) o[12], (String) o[13], (String) o[14],
+                    com.hostelmanagement.occupancy.ResidentPrivacy.moneyHidden() ? null : (java.math.BigDecimal) o[10], (String) o[11], (Integer) o[12], (String) o[13], (String) o[14],
                     (String) o[15], current, allocs));
         });
         return result;

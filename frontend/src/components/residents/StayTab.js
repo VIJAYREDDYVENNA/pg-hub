@@ -84,7 +84,7 @@ export default function StayTab({ profile, onChanged, onAdmit }) {
                 {checkoutInfo}</>
               : <span className="text-muted-hh">Open-ended</span>}</dd>
             <dt>Monthly rent</dt><dd>{money(a.monthlyRent)}</dd>
-            <dt>Security deposit</dt><dd>{money(a.securityDeposit)}</dd>
+            {can('PAYMENT_VIEW') && <><dt>Security deposit</dt><dd>{money(a.securityDeposit)}</dd></>}
             <dt>Billing cycle</dt><dd>{CYCLE[a.billingCycle] || label(a.billingCycle)}{a.billingCycle === 'CUSTOM' || a.cycleMonths > 1 ? ` (every ${a.cycleMonths} month${a.cycleMonths === 1 ? '' : 's'})` : ''}</dd>
             {a.notes && <><dt>Notes</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{a.notes}</dd></>}
           </dl>

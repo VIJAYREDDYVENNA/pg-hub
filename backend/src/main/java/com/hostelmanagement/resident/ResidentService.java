@@ -12,6 +12,7 @@ import com.hostelmanagement.common.files.FileStorageService;
 import com.hostelmanagement.common.files.FileStorageService.FileDto;
 import com.hostelmanagement.hostel.HostelService;
 import com.hostelmanagement.occupancy.OccupancyQueries;
+import com.hostelmanagement.occupancy.ResidentPrivacy;
 import com.hostelmanagement.payments.PaymentQueries;
 import com.hostelmanagement.resident.dto.ResidentDtos.Balance;
 import com.hostelmanagement.resident.dto.ResidentDtos.ResidentProfile;
@@ -116,12 +117,13 @@ public class ResidentService {
                     noRoom ? null : roomId, noPhoto ? null : "/api/files/" + photo, rs.getBoolean("whatsapp_opt_in")});
         });
         Map<Long, BigDecimal[]> balances = occupancyQueries.balancesByResident(ids, clock.today());
+        boolean money = !ResidentPrivacy.moneyHidden();
         List<ResidentSummary> content = rows.stream().map(o -> {
             BigDecimal[] bal = balances.getOrDefault((Long) o[0], new BigDecimal[]{Money.ZERO, Money.ZERO});
             return new ResidentSummary((Long) o[0], (String) o[1], (String) o[2], (String) o[3], (Long) o[4],
                     (String) o[5], (String) o[6], (Long) o[7], (java.time.LocalDate) o[8], (java.time.LocalDate) o[9],
                     (String) o[10], (String) o[11], (Long) o[12], (String) o[13], (Boolean) o[14],
-                    Money.of(bal[0]), Money.of(bal[1]));
+                    money ? Money.of(bal[0]) : null, money ? Money.of(bal[1]) : null);
         }).toList();
         long t = total == null ? 0 : total;
         return new PageResponse<>(content, safePage, safeSize, t, (int) Math.ceil(t / (double) safeSize));
@@ -146,8 +148,8 @@ public class ResidentService {
         AdmissionDto current = history.stream().filter(a -> "ACTIVE".equals(a.status())).findFirst().orElse(null);
         BigDecimal[] bal = occupancyQueries.balancesByResident(List.of(id), clock.today())
                 .getOrDefault(id, new BigDecimal[]{Money.ZERO, Money.ZERO});
-        Balance balance = new Balance(Money.of(bal[0]), Money.of(bal[1]), paymentQueries.residentCredit(id),
-                paymentQueries.depositHeld(id));
+        Balance balance = ResidentPrivacy.moneyHidden() ? null : new Balance(Money.of(bal[0]), Money.of(bal[1]),
+                paymentQueries.residentCredit(id), paymentQueries.depositHeld(id));
         String hostelName = hostelService.getEntity(r.getHostelId()).getName();
         List<FileDto> docs = fileStorage.list("RESIDENT", id);
         return new ResidentProfile(r.getId(), r.getHostelId(), hostelName, r.getFullName(),

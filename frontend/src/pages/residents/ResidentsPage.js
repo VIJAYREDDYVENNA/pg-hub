@@ -89,7 +89,7 @@ export default function ResidentsPage() {
       : <span className="hh-dash">—</span>) },
     { key: 'admitted', label: 'Admitted', sortValue: (r) => r.admissionDate || '', render: (r) => (r.admissionDate ? date(r.admissionDate) : <span className="hh-dash">—</span>) },
     { key: 'status', label: 'Status', align: 'center', sortValue: (r) => r.status, render: (r) => <StatusBadge map={RESIDENT_STATUS} value={r.status} /> },
-    { key: 'due', label: 'Outstanding', align: 'end', sortValue: (r) => Number(r.outstandingAmount), render: (r) => {
+    ...(!can('PAYMENT_VIEW') ? [] : [{ key: 'due', label: 'Outstanding', align: 'end', sortValue: (r) => Number(r.outstandingAmount), render: (r) => {
       const overdue = Number(r.overdueAmount) > 0;
       if (!(Number(r.outstandingAmount) > 0)) return <span className="hh-badge hh-badge-success"><Icon className="bi bi-check-circle me-1" />Paid up</span>;
       return (
@@ -98,7 +98,7 @@ export default function ResidentsPage() {
           {overdue && <span className="hh-cell-sub text-danger">{money(r.overdueAmount)} overdue</span>}
         </span>
       );
-    } },
+    } }]),
     { key: 'actions', label: 'Actions', align: 'center', sortable: false, required: true, render: (r) => (
       <RowActions>
         <RowAction variant="view" label="View profile" onClick={() => navigate(`/residents/${r.id}`)} />

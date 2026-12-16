@@ -50,6 +50,10 @@ public class NotificationService {
                             String dedupeKey) {
         List<Long> userIds = hostelId == null ? userRepository.findOwnerUserIds(ownerId)
                 : userRepository.findUserIdsWithHostelAccess(ownerId, hostelId);
+        // Payment notifications carry amounts, so they only go to people who may see payments
+        if (type.startsWith("PAYMENT_")) {
+            userIds = withPaymentView(userIds);
+        }
         Set<Long> disabled = disabledUsers(userIds, type);
         int created = 0;
         Timestamp now = Timestamp.from(Instant.now());
@@ -68,6 +72,19 @@ public class NotificationService {
                     channels.stream().map(NotificationChannel::name).toList());
         }
         return created;
+    }
+
+    private List<Long> withPaymentView(List<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return userIds;
+        }
+        String in = String.join(",", userIds.stream().map(String::valueOf).toList());
+        return jdbc.queryForList("""
+                SELECT u.id FROM users u WHERE u.id IN (%1$s) AND (
+                    EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+                             WHERE ur.user_id = u.id AND r.code = 'OWNER')
+                    OR EXISTS (SELECT 1 FROM user_permissions up JOIN permissions p ON p.id = up.permission_id
+                                WHERE up.user_id = u.id AND p.code = 'PAYMENT_VIEW'))""".formatted(in), Long.class);
     }
 
     private Set<Long> disabledUsers(List<Long> userIds, String type) {

@@ -225,12 +225,12 @@ export default function ResidentProfilePage() {
         </div>
       </header>
 
-      <div className="row g-3 mb-3">
+      {p.balance && <div className="row g-3 mb-3">
         <div className="col-6 col-lg-3"><SummaryCard label="Outstanding" value={money(b.outstanding)} icon="bi-wallet2" tone={Number(b.outstanding) > 0 ? 'orange' : 'green'} /></div>
         <div className="col-6 col-lg-3"><SummaryCard label="Overdue" value={money(b.overdue)} icon="bi-exclamation-octagon" tone={overdue ? 'red' : 'gray'} hint={overdue ? 'Past due date' : 'Nothing overdue'} /></div>
         <div className="col-6 col-lg-3"><SummaryCard label="Advance / credit" value={money(b.credit)} icon="bi-piggy-bank" tone="blue" /></div>
         <div className="col-6 col-lg-3"><SummaryCard label="Deposit held" value={money(b.depositHeld)} icon="bi-safe" tone="purple" /></div>
-      </div>
+      </div>}
 
       <ul className="nav nav-pills gap-1 mb-3 flex-nowrap overflow-auto no-print" role="tablist" style={{ paddingBottom: 2 }}>
         {tabs.map((t) => (

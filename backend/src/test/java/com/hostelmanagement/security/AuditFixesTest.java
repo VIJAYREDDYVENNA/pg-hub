@@ -101,4 +101,38 @@ class AuditFixesTest extends PaymentIntegrationTestBase {
         assertEquals(201, send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/admissions"),
                 clerk, admission(bed, false)).getResponse().getStatus(), "admitting without an advance is still allowed");
     }
+
+    @Autowired
+    private com.hostelmanagement.notification.NotificationService notifications;
+
+    @Test
+    @DisplayName("B3: balances and deposits are hidden without permission to view payments")
+    void moneyHiddenWithoutPaymentView() throws Exception {
+        long bed = bed(room(t.hostelId(), floor(building(t.hostelId())), "802"), "A");
+        admit(t.residentId(), t.hostelId(), bed, null);
+        invoice("6000");
+        AuthUser clerk = makeUser(t, "MANAGER", Set.of(Permissions.RESIDENT_VIEW), t.hostelId());
+        AuthUser cashier = makeUser(t, "MANAGER", Set.of(Permissions.RESIDENT_VIEW, Permissions.PAYMENT_VIEW), t.hostelId());
+
+        var profile = body(getAs(clerk, "/api/residents/{id}", t.residentId()));
+        org.junit.jupiter.api.Assertions.assertTrue(profile.path("balance").isNull(), profile.toString());
+        org.junit.jupiter.api.Assertions.assertTrue(profile.path("currentAdmission").path("securityDeposit").isNull());
+        var row = body(getAs(clerk, "/api/residents?hostelId={h}", t.hostelId())).path("content").get(0);
+        org.junit.jupiter.api.Assertions.assertTrue(row.path("outstandingAmount").isNull(), row.toString());
+        var stay = body(getAs(clerk, "/api/admissions")).path("content").get(0);
+        org.junit.jupiter.api.Assertions.assertTrue(stay.path("securityDeposit").isNull(), stay.toString());
+
+        var allowed = body(getAs(cashier, "/api/residents/{id}", t.residentId()));
+        assertEquals(6000, allowed.path("balance").path("outstanding").asInt());
+        assertEquals(5000, allowed.path("currentAdmission").path("securityDeposit").asInt());
+
+        notifications.notifyHostel(t.ownerId(), t.hostelId(), "PAYMENT_RECEIVED", "Paid", "Rs. 6000", "/payments", "b3-" + bed);
+        notifications.notifyHostel(t.ownerId(), t.hostelId(), "NEW_ADMISSION", "Admitted", "Room 802", "/residents", "b3n-" + bed);
+        assertEquals(1, notificationCount(clerk), "no payment notifications");
+        assertEquals(2, notificationCount(cashier));
+    }
+
+    private int notificationCount(AuthUser user) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM notifications WHERE user_id = ?", Integer.class, user.userId());
+    }
 }
