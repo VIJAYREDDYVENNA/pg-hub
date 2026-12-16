@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { api } from '../../../src/api';
 import { date, money } from '../../../src/format';
 import { useLoad, usePaged } from '../../../src/hooks';
-import { Badge, Card, Choice, Detail, Empty, Item, PagedList } from '../../../src/ui';
+import { Badge, Button, Card, Choice, Detail, Empty, Item, PagedList } from '../../../src/ui';
 
 export default function Money() {
   const [view, setView] = useState<'invoices' | 'payments'>('invoices');
@@ -23,6 +23,8 @@ export default function Money() {
               <Detail label="Outstanding" value={money(summary.data.totalOutstanding)} />
             </Card>
           )}
+          <Button variant="outline" icon="image-outline" title="Screenshots to verify"
+            onPress={() => router.push('/staff/verify')} />
           <Choice value={view} onChange={setView}
             options={[{ value: 'invoices', label: 'Bills' }, { value: 'payments', label: 'Payments' }]} />
         </View>

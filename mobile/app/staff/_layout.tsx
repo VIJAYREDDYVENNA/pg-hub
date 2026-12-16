@@ -6,7 +6,7 @@ const titles: Record<string, string> = {
   'resident-form': 'Resident details', admit: 'Admit to a bed', 'invoice/[id]': 'Bill', collect: 'Collect payment',
   'payment/[id]': 'Payment', 'enquiries/index': 'Enquiries', 'enquiries/form': 'Enquiry', vacate: 'Leaving requests',
   'maintenance/index': 'Maintenance', 'maintenance/[id]': 'Request', 'maintenance/new': 'New request',
-  notifications: 'Notifications', announcements: 'Announcements', profile: 'My account', search: 'Search',
+  notifications: 'Notifications', verify: 'Screenshots to verify', announcements: 'Announcements', profile: 'My account', search: 'Search',
 };
 
 export default function StaffLayout() {

@@ -8,6 +8,12 @@ import { API_URL } from './config';
 
 /** Downloads a protected file and hands it to the system viewer (view, save or share). */
 export async function openFile(path: string, filename: string, mimeType?: string) {
+  const uri = await downloadFile(path, filename);
+  await Sharing.shareAsync(uri, { mimeType, dialogTitle: filename });
+}
+
+/** Downloads a protected file into the app's cache and returns where it is. */
+export async function downloadFile(path: string, filename: string) {
   const target = new File(Paths.cache, filename.replace(/[^\w.-]+/g, '_'));
   const download = () => File.downloadFileAsync(`${API_URL}/api${path}`, target,
     { headers: authHeader(), idempotent: true });
@@ -18,7 +24,7 @@ export async function openFile(path: string, filename: string, mimeType?: string
     await refreshSession();
     await download();
   }
-  await Sharing.shareAsync(target.uri, { mimeType, dialogTitle: filename });
+  return target.uri;
 }
 
 export type Upload = { uri: string; name: string; type: string };

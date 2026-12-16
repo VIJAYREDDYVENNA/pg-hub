@@ -26,6 +26,18 @@ export const INVOICE_STATUS = {
   REVERSED: { label: 'Reversed', cls: 'danger', icon: 'bi-arrow-counterclockwise' },
 };
 
+/** Screenshots residents send after paying the hostel directly. */
+export const PROOF_STATUS = {
+  PENDING: { label: 'Waiting for check', cls: 'warning', icon: 'bi-hourglass-split' },
+  APPROVED: { label: 'Accepted', cls: 'success', icon: 'bi-check-circle-fill' },
+  REJECTED: { label: 'Not accepted', cls: 'danger', icon: 'bi-x-circle' },
+};
+
+export const PROOF_METHODS = [
+  { value: 'UPI', label: 'UPI' },
+  { value: 'BANK_TRANSFER', label: 'Bank transfer' },
+];
+
 export const PAYMENT_METHODS = [
   { value: 'UPI', label: 'UPI' },
   { value: 'CASH', label: 'Cash' },

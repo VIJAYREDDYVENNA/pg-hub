@@ -24,6 +24,7 @@ import {
   CHART_COLORS, INVOICE_FILTERS, INVOICE_TYPES, METHOD_ICONS, compactMoney, isOpenInvoice, methodLabel, moneyTooltip,
   reminderToast,
 } from '../../components/payments/financeUtils';
+import VerifyProofs from '../../components/payments/VerifyProofs';
 import RevenueDefinitions from '../../components/payments/RevenueDefinitions';
 import { date, label, money, number, shortDate } from '../../utils/format';
 import { INVOICE_STATUS, PAYMENT_METHODS } from '../../utils/status';
@@ -34,6 +35,7 @@ const TABS = [
   { key: 'invoices', label: 'Invoices', icon: 'bi-receipt' },
   { key: 'payments', label: 'Payments', icon: 'bi-cash-coin' },
   { key: 'refunds', label: 'Refunds & deposits', icon: 'bi-arrow-counterclockwise' },
+  { key: 'verify', label: 'Screenshots to verify', icon: 'bi-image' },
 ];
 
 const hasValue = (v) => Number(v) !== 0 && v !== null && v !== undefined;
@@ -455,6 +457,7 @@ export default function PaymentsPage() {
         {tab === 'overview' && <OverviewTab hostelId={selectedHostelId} refreshKey={refreshKey} />}
         {tab === 'invoices' && <InvoicesTab hostelId={selectedHostelId} refreshKey={refreshKey} initialStatus={initialStatus} />}
         {tab === 'payments' && <PaymentsTab hostelId={selectedHostelId} refreshKey={refreshKey} />}
+        {tab === 'verify' && <VerifyProofs onChanged={() => setRefreshKey((k) => k + 1)} />}
         {tab === 'refunds' && <RefundsTab hostelId={selectedHostelId} refreshKey={refreshKey} onChanged={() => setRefreshKey((k) => k + 1)} />}
       </div>
 

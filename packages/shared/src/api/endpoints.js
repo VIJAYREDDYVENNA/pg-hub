@@ -139,6 +139,10 @@ export function createApi(api) {
   };
 
   const paymentApi = {
+    proofs: (status) => get('/payment-proofs', { status }),
+    proofFilePath: (id) => `/payment-proofs/${id}/file`,
+    approveProof: (id) => post(`/payment-proofs/${id}/approve`),
+    rejectProof: (id, note) => post(`/payment-proofs/${id}/reject`, { note }),
     list: (params) => get('/payments', params),
     summary: (hostelId) => get('/payments/summary', { hostelId }),
     get: (id) => get(`/payments/${id}`),
@@ -231,6 +235,12 @@ export function createApi(api) {
       confirm: (providerOrderId, fields) => post('/resident/payments/confirm', { providerOrderId, fields }),
       refresh: (attemptId) => post(`/resident/payments/attempts/${attemptId}/refresh`),
     }),
+
+    // Paying the hostel directly (UPI or bank) and sending a screenshot for staff to check.
+    payTo: (invoiceId) => get(`/resident/invoices/${invoiceId}/payment-info`),
+    qrPath: (invoiceId) => `/resident/invoices/${invoiceId}/qr`,
+    proofs: () => get('/resident/payment-proofs'),
+    submitProof: (invoiceId, file, params) => upload(`/resident/invoices/${invoiceId}/proofs`, file, params),
 
     passwordState: () => get('/resident/password'),
     setPassword: (body) => put('/resident/password', body),

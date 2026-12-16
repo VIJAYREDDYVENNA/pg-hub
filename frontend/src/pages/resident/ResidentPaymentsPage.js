@@ -4,6 +4,7 @@ import { residentPortalApi } from '../../services/endpoints';
 import { AsyncContent, EmptyState } from '../../components/common/States';
 import ResidentPageHeader from '../../components/resident/ResidentPageHeader';
 import PayPanel, { ModeNotice } from '../../components/payments/PayPanel';
+import ScreenshotPay from '../../components/payments/ScreenshotPay';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import Icon from '../../components/common/Icon';
@@ -19,10 +20,18 @@ export default function ResidentPaymentsPage() {
   const { user } = useAuth();
   const { notify } = useToast();
   const [paying, setPaying] = useState(null);
+  const [way, setWay] = useState('online');
 
   const invoices = useApi(() => residentPortalApi.invoices(), []);
   const payments = useApi(() => residentPortalApi.payments(), []);
   const gateway = useApi(() => residentPortalApi.paymentConfig().catch(() => null), []);
+
+  const proofs = useApi(() => residentPortalApi.proofs().catch(() => []), []);
+
+  const onSent = () => {
+    notify('Screenshot sent. The hostel will check it.', 'success');
+    proofs.reload();
+  };
 
   const onPaid = () => {
     setPaying(null);
@@ -66,14 +75,16 @@ export default function ResidentPaymentsPage() {
                       </span>
                       <div className="hh-res-row-main">
                         <strong>{i.invoiceNumber}</strong>
-                        <span>Due {date(i.dueDate)} · <StatusBadge value={i.status} /></span>
+                        <span>Due {date(i.dueDate)} · <StatusBadge value={i.status} />
+                          {proofs.data?.find((p) => p.invoiceId === i.id)?.status === 'PENDING' && ' · screenshot sent'}
+                        </span>
                       </div>
                     </div>
                     <div className="hh-res-row-side">
                       <div className="hh-res-row-amount">{money(i.balance)}</div>
                       {owing && !user?.readOnly && (
                         <button type="button" className="btn btn-sm btn-primary mt-1"
-                          onClick={() => setPaying(i)}>Pay</button>
+                          onClick={() => { setWay('online'); setPaying(i); }}>Pay</button>
                       )}
                     </div>
                   </div>
@@ -112,9 +123,20 @@ export default function ResidentPaymentsPage() {
 
       {paying && (
         <Modal show title={`Pay ${paying.invoiceNumber}`} onClose={() => setPaying(null)}>
-          <ModeNotice gateway={gateway.data} className="mb-2" />
-          <PayPanel api={residentPortalApi.forInvoice(paying.id)} balance={Number(paying.balance)}
-            gateway={gateway.data} onPaid={onPaid} onChanged={invoices.reload} />
+          <div className="btn-group w-100 mb-3" role="group" aria-label="How to pay">
+            {[['online', 'Pay online'], ['screenshot', 'Pay and upload screenshot']].map(([key, text]) => (
+              <button key={key} type="button" aria-pressed={way === key}
+                className={`btn btn-sm ${way === key ? 'btn-primary' : 'btn-outline-primary'}`}
+                onClick={() => setWay(key)}>{text}</button>
+            ))}
+          </div>
+          {way === 'online' ? (
+            <>
+              <ModeNotice gateway={gateway.data} className="mb-2" />
+              <PayPanel api={residentPortalApi.forInvoice(paying.id)} balance={Number(paying.balance)}
+                gateway={gateway.data} onPaid={onPaid} onChanged={invoices.reload} />
+            </>
+          ) : <ScreenshotPay invoice={paying} proofs={proofs.data} onSent={onSent} />}
         </Modal>
       )}
     </>

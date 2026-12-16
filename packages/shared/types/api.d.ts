@@ -869,6 +869,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resident/invoices/{id}/proofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resident/invoices/{id}/orders": {
         parameters: {
             query?: never;
@@ -1210,6 +1226,38 @@ export interface paths {
         put?: never;
         post: operations["uploadQr"];
         delete: operations["deleteQr"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payment-proofs/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reject_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payment-proofs/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve_1"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2189,6 +2237,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resident/payment-proofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resident/payment-config": {
         parameters: {
             query?: never;
@@ -2263,6 +2327,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["invoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resident/invoices/{id}/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["qr"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resident/invoices/{id}/payment-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["whereToPay"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2411,7 +2507,7 @@ export interface paths {
             cookie?: never;
         };
         /** The owner's UPI QR picture, if the invoice can still be paid manually */
-        get: operations["qr"];
+        get: operations["qr_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2494,6 +2590,38 @@ export interface paths {
         };
         /** Details staff may share with a resident, including the full account number */
         get: operations["instructions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payment-proofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payment-proofs/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["screenshot"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3927,6 +4055,28 @@ export interface components {
             /** Format: date-time */
             completedAt?: string;
         };
+        ProofDto: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            invoiceId?: number;
+            invoiceNumber?: string;
+            /** Format: int64 */
+            residentId?: number;
+            residentName?: string;
+            hostelName?: string;
+            amount?: number;
+            method?: string;
+            reference?: string;
+            status?: string;
+            reviewNote?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            reviewedAt?: string;
+            /** Format: int64 */
+            paymentId?: number;
+        };
         CreateOrderRequest: {
             amount: number;
         };
@@ -4083,6 +4233,9 @@ export interface components {
             admissionId: number;
             amount: number;
             notes?: string;
+        };
+        RejectRequest: {
+            note?: string;
         };
         PaymentLinkDto: {
             url?: string;
@@ -4541,6 +4694,26 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        BankInfo: {
+            accountHolder?: string;
+            bankName?: string;
+            branch?: string;
+            ifsc?: string;
+            accountNumber?: string;
+        };
+        ManualPaymentInfo: {
+            cash?: boolean;
+            upi?: components["schemas"]["UpiInfo"];
+            bank?: components["schemas"]["BankInfo"];
+            online?: boolean;
+            instructions?: string;
+            note?: string;
+        };
+        UpiInfo: {
+            upiId?: string;
+            payeeName?: string;
+            hasQr?: boolean;
+        };
         PageResponseDocumentRequestDto: {
             content?: components["schemas"]["DocumentRequestDto"][];
             /** Format: int32 */
@@ -4599,21 +4772,6 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
-        BankInfo: {
-            accountHolder?: string;
-            bankName?: string;
-            branch?: string;
-            ifsc?: string;
-            accountNumber?: string;
-        };
-        ManualPaymentInfo: {
-            cash?: boolean;
-            upi?: components["schemas"]["UpiInfo"];
-            bank?: components["schemas"]["BankInfo"];
-            online?: boolean;
-            instructions?: string;
-            note?: string;
-        };
         PublicInvoiceDto: {
             invoiceNumber?: string;
             hostelName?: string;
@@ -4630,11 +4788,6 @@ export interface components {
             linkExpiresAt?: string;
             gateway?: components["schemas"]["GatewayConfigDto"];
             manualPayment?: components["schemas"]["ManualPaymentInfo"];
-        };
-        UpiInfo: {
-            upiId?: string;
-            payeeName?: string;
-            hasQr?: boolean;
         };
         ReceiptDto: {
             payment?: components["schemas"]["PaymentDto"];
@@ -7177,6 +7330,39 @@ export interface operations {
             };
         };
     };
+    submit: {
+        parameters: {
+            query: {
+                amount: number;
+                method: string;
+                reference?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProofDto"];
+                };
+            };
+        };
+    };
     createOrder: {
         parameters: {
             query?: never;
@@ -7865,6 +8051,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SettingsView"];
+                };
+            };
+        };
+    };
+    reject_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProofDto"];
+                };
+            };
+        };
+    };
+    approve_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProofDto"];
                 };
             };
         };
@@ -9689,6 +9923,26 @@ export interface operations {
             };
         };
     };
+    mine_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProofDto"][];
+                };
+            };
+        };
+    };
     paymentConfig: {
         parameters: {
             query?: never;
@@ -9793,6 +10047,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseInvoiceDto"] | components["schemas"]["InvoiceDto"][];
+                };
+            };
+        };
+    };
+    qr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    whereToPay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManualPaymentInfo"];
                 };
             };
         };
@@ -9972,7 +10270,7 @@ export interface operations {
             };
         };
     };
-    qr: {
+    qr_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -10100,6 +10398,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ManualPaymentInfo"];
+                };
+            };
+        };
+    };
+    forStaff: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProofDto"][];
+                };
+            };
+        };
+    };
+    screenshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
