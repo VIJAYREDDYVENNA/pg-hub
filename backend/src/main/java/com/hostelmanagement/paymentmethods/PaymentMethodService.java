@@ -56,7 +56,7 @@ public class PaymentMethodService {
 
     @Transactional
     public SettingsView update(Long hostelId, UpdateRequest req) {
-        AuthUser me = settingsUser(hostelId);
+        AuthUser me = editorOf(hostelId);
         Long ownerId = me.ownerId();
         Resolved current = resolve(ownerId, hostelId);
         Row old = current.row();
@@ -122,7 +122,7 @@ public class PaymentMethodService {
 
     @Transactional
     public SettingsView setQr(Long hostelId, MultipartFile file) {
-        AuthUser me = settingsUser(hostelId);
+        AuthUser me = editorOf(hostelId);
         Resolved current = resolve(me.ownerId(), hostelId);
         FileAttachment stored = files.store(file, "PAYMENT_QR", null, hostelId, "UPI_QR", true);
         Long previous = repository.find(me.ownerId(), hostelId).map(Row::qrFileId).orElse(null);
@@ -139,7 +139,7 @@ public class PaymentMethodService {
 
     @Transactional
     public SettingsView removeQr(Long hostelId) {
-        AuthUser me = settingsUser(hostelId);
+        AuthUser me = editorOf(hostelId);
         Row r = repository.find(me.ownerId(), hostelId).orElse(null);
         if (r != null && r.qrFileId() != null) {
             Long fileId = r.qrFileId();
@@ -222,6 +222,18 @@ public class PaymentMethodService {
     private static Row withHostel(Row r, Long hostelId) {
         return new Row(r.ownerId(), hostelId, r.acceptsCash(), r.acceptsUpi(), r.upiId(), r.upiPayeeName(), r.qrFileId(), r.acceptsBank(),
                 r.holder(), r.bankName(), r.branch(), r.ifsc(), r.accountEnc(), r.last4(), r.acceptsOnline(), r.instructions(), r.updatedAt());
+    }
+
+    /**
+     * Changing payment methods. The owner-wide default decides where money goes for every hostel, including ones
+     * a manager has no access to, so only the owner may change it; a manager edits their own hostels.
+     */
+    private AuthUser editorOf(Long hostelId) {
+        AuthUser me = settingsUser(hostelId);
+        if (hostelId == null && !me.isOwner()) {
+            throw ApiException.forbidden("Only the owner can change the details used by all hostels. Choose one of your hostels.");
+        }
+        return me;
     }
 
     /** Only the owner, or a user the owner trusted with settings, may see or change payment methods. */

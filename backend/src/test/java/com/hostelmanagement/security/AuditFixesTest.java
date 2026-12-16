@@ -214,4 +214,19 @@ class AuditFixesTest extends PaymentIntegrationTestBase {
         assertEquals(404, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .get("/api/public/pay/{t}", token).with(freshIp())).andReturn().getResponse().getStatus());
     }
+
+    @Test
+    @DisplayName("B7: a manager cannot change the payment details that apply to hostels outside their access")
+    void managerCannotChangeOwnerWideDetails() throws Exception {
+        AuthUser manager = makeUser(t, "MANAGER", Set.of(Permissions.SETTINGS_MANAGE), t.hostelId());
+        var body = Map.of("acceptsCash", true, "acceptsUpi", false, "acceptsBankTransfer", false, "acceptsOnline", true);
+        var put = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/payment-settings");
+        assertEquals(403, send(put, manager, body).getResponse().getStatus(), "the owner-wide default");
+        assertEquals(404, send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .put("/api/payment-settings?hostelId=" + t.hostel2Id()), manager, body).getResponse().getStatus(), "a hostel they cannot access");
+        assertEquals(200, send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .put("/api/payment-settings?hostelId=" + t.hostelId()), manager, body).getResponse().getStatus(), "their own hostel");
+        assertEquals(200, send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .put("/api/payment-settings"), t.owner(), body).getResponse().getStatus(), "the owner");
+    }
 }

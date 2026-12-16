@@ -198,7 +198,8 @@ class PaymentMethodTest extends PaymentIntegrationTestBase {
         assertEquals(403, view(t.manager(), null).getResponse().getStatus());
         assertEquals(403, save(t.manager(), request(), null).getResponse().getStatus());
         AuthUser trusted = makeUser(t, "MANAGER", java.util.Set.of("SETTINGS_MANAGE"), t.hostelId());
-        assertEquals(200, save(trusted, request(), null).getResponse().getStatus());
+        assertEquals(403, save(trusted, request(), null).getResponse().getStatus(), "the default for all hostels is the owner's");
+        assertEquals(200, save(trusted, request(), t.hostelId()).getResponse().getStatus());
     }
 
     @Test
