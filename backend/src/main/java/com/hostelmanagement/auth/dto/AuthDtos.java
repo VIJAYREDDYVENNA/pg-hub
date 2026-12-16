@@ -21,7 +21,18 @@ public final class AuthDtos {
     public record LoginRequest(@NotBlank @Email String email, @NotBlank @Size(max = 72) String password) {
     }
 
-    public record LoginResponse(String accessToken, Instant expiresAt, MeResponse user) {
+    public record LoginResponse(String accessToken, Instant expiresAt, MeResponse user,
+                                /* Only ever set for the mobile app; see MobileClient. */
+                                @com.fasterxml.jackson.annotation.JsonInclude(
+                                        com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                                String refreshToken) {
+        public LoginResponse(String accessToken, Instant expiresAt, MeResponse user) {
+            this(accessToken, expiresAt, user, null);
+        }
+
+        public LoginResponse withRefreshToken(String token) {
+            return new LoginResponse(accessToken, expiresAt, user, token);
+        }
     }
 
     public record MeResponse(Long id, String fullName, String email, String phone, Long ownerId, String ownerName,

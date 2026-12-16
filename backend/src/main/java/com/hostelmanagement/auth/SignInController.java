@@ -1,5 +1,6 @@
 package com.hostelmanagement.auth;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.hostelmanagement.auth.dto.AuthDtos.MeResponse;
 import com.hostelmanagement.common.ApiException;
 import com.hostelmanagement.resident.portal.ResidentAuthController.ResidentMe;
@@ -55,7 +56,8 @@ public class SignInController {
 
     /** Exactly one of {@code user} and {@code resident} is set, according to {@code portal}. */
     public record SignInResponse(String accessToken, Instant expiresAt, String portal,
-                                 MeResponse user, ResidentMe resident) {
+                                 MeResponse user, ResidentMe resident,
+                                 @JsonInclude(JsonInclude.Include.NON_NULL) String refreshToken) {
     }
 
     @Operation(summary = "Sign in with an e-mail address or a mobile number")
@@ -65,9 +67,10 @@ public class SignInController {
         rateLimiter.check("signin:" + http.getRemoteAddr());
         rateLimiter.check("signin-id:" + accountKey(identifier));
 
+        boolean mobile = MobileClient.isMobile(http);
         return looksLikeEmail(identifier)
-                ? staffSession(identifier, req.password())
-                : residentSession(identifier, req.password(), http.getRemoteAddr());
+                ? staffSession(identifier, req.password(), mobile)
+                : residentSession(identifier, req.password(), http.getRemoteAddr(), mobile);
     }
 
     /** One bucket per account: "+91 98555 00202" and "9855500202" are the same resident. */
@@ -86,16 +89,20 @@ public class SignInController {
         return identifier.contains("@");
     }
 
-    private ResponseEntity<SignInResponse> staffSession(String email, String password) {
+    private ResponseEntity<SignInResponse> staffSession(String email, String password, boolean mobile) {
         var result = authService.login(email, password);
         var body = new SignInResponse(result.response().accessToken(), result.response().expiresAt(),
-                STAFF, result.response().user(), null);
+                STAFF, result.response().user(), null, mobile ? result.refreshToken() : null);
+        if (mobile) {
+            return ResponseEntity.ok(body);
+        }
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookies.staff(result.refreshToken()).toString())
                 .body(body);
     }
 
-    private ResponseEntity<SignInResponse> residentSession(String mobile, String password, String clientIp) {
+    private ResponseEntity<SignInResponse> residentSession(String mobile, String password, String clientIp,
+                                                           boolean fromApp) {
         ResidentAuthService.Session session = residentAuthService.signInWithPassword(mobile, password, clientIp)
                 // Exactly the failure the staff path raises, so the shared form cannot be used to work
                 // out which numbers belong to a resident.
@@ -103,7 +110,10 @@ public class SignInController {
         ResidentPrincipal r = session.resident();
         var body = new SignInResponse(session.accessToken(), session.expiresAt(), RESIDENT, null,
                 new ResidentMe(r.residentId(), r.fullName(), r.mobile(), r.hostelId(), r.readOnly(),
-                        List.of("RESIDENT")));
+                        List.of("RESIDENT")), fromApp ? session.refreshToken() : null);
+        if (fromApp) {
+            return ResponseEntity.ok(body);
+        }
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookies.resident(session.refreshToken()).toString())
                 .body(body);

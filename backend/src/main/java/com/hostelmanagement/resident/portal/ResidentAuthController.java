@@ -1,5 +1,8 @@
 package com.hostelmanagement.resident.portal;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.hostelmanagement.auth.MobileClient;
+import com.hostelmanagement.auth.MobileClient.TokenRequest;
 import com.hostelmanagement.config.AppProperties;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -57,7 +60,8 @@ public class ResidentAuthController {
     }
 
     public record SessionResponse(String accessToken, Instant expiresAt, ResidentMe resident,
-                                  List<ProfileChoice> choices, String selectionToken) {
+                                  List<ProfileChoice> choices, String selectionToken,
+                                  @JsonInclude(JsonInclude.Include.NON_NULL) String refreshToken) {
     }
 
     public record ProfileChoice(Long residentId, String residentName, String hostelName) {
@@ -73,24 +77,36 @@ public class ResidentAuthController {
     @Operation(summary = "Check a sign-in code")
     @PostMapping("/verify")
     public ResponseEntity<SessionResponse> verify(@Valid @RequestBody VerifyRequest req, HttpServletRequest http) {
-        return respond(authService.verify(req.challengeId(), req.code(), http.getRemoteAddr()));
+        return respond(authService.verify(req.challengeId(), req.code(), http.getRemoteAddr()),
+                MobileClient.isMobile(http));
     }
 
     @Operation(summary = "Choose which stay to sign in to, when one number has more than one")
     @PostMapping("/select")
-    public ResponseEntity<SessionResponse> select(@Valid @RequestBody SelectRequest req) {
-        return respond(authService.select(req.challengeId(), req.selectionToken(), req.residentId()));
+    public ResponseEntity<SessionResponse> select(@Valid @RequestBody SelectRequest req, HttpServletRequest http) {
+        return respond(authService.select(req.challengeId(), req.selectionToken(), req.residentId()),
+                MobileClient.isMobile(http));
     }
 
     @PostMapping("/refresh")
     public ResponseEntity<SessionResponse> refresh(
-            @CookieValue(name = REFRESH_COOKIE, required = false) String token) {
-        return withCookie(authService.refresh(token));
+            @CookieValue(name = REFRESH_COOKIE, required = false) String token,
+            @Valid @RequestBody(required = false) TokenRequest body) {
+        String sent = MobileClient.bodyToken(body);
+        return sent != null
+                ? session(authService.refresh(sent), true)
+                : session(authService.refresh(token), false);
     }
 
     @GetMapping("/session")
     public ResponseEntity<Void> session(@CookieValue(name = REFRESH_COOKIE, required = false) String token) {
         return ResponseEntity.status(authService.isSessionLive(token) ? 204 : 401).build();
+    }
+
+    @Operation(summary = "The same question from the mobile app, which holds its token itself")
+    @PostMapping("/session")
+    public ResponseEntity<Void> mobileSession(@Valid @RequestBody(required = false) TokenRequest body) {
+        return ResponseEntity.status(authService.isSessionLive(MobileClient.bodyToken(body)) ? 204 : 401).build();
     }
 
     // ------------------------------------------------------------------ development sign-in
@@ -120,34 +136,41 @@ public class ResidentAuthController {
 
     @Operation(summary = "Development only: sign in as a resident without a code")
     @PostMapping("/dev/sign-in")
-    public ResponseEntity<SessionResponse> devSignIn(@Valid @RequestBody DevSignInRequest req) {
-        return withCookie(devLogin.signIn(req.residentId()));
+    public ResponseEntity<SessionResponse> devSignIn(@Valid @RequestBody DevSignInRequest req,
+                                                     HttpServletRequest http) {
+        return session(devLogin.signIn(req.residentId()), MobileClient.isMobile(http));
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@CookieValue(name = REFRESH_COOKIE, required = false) String token) {
-        authService.logout(token);
+    public ResponseEntity<Void> logout(@CookieValue(name = REFRESH_COOKIE, required = false) String token,
+                                       @Valid @RequestBody(required = false) TokenRequest body) {
+        String sent = MobileClient.bodyToken(body);
+        authService.logout(sent != null ? sent : token);
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString())
                 .build();
     }
 
-    private ResponseEntity<SessionResponse> respond(ResidentAuthService.SignInResult result) {
+    private ResponseEntity<SessionResponse> respond(ResidentAuthService.SignInResult result, boolean mobile) {
         if (result.needsSelection()) {
             List<ProfileChoice> choices = result.choices().stream()
                     .map(c -> new ProfileChoice(c.residentId(), c.residentName(), c.hostelName()))
                     .toList();
-            return ResponseEntity.ok(new SessionResponse(null, null, null, choices, result.selectionToken()));
+            return ResponseEntity.ok(new SessionResponse(null, null, null, choices, result.selectionToken(), null));
         }
-        return withCookie(result.session());
+        return session(result.session(), mobile);
     }
 
-    private ResponseEntity<SessionResponse> withCookie(ResidentAuthService.Session session) {
+    /** The token goes in the body for the app and in the HttpOnly cookie for a browser, never both. */
+    private ResponseEntity<SessionResponse> session(ResidentAuthService.Session session, boolean mobile) {
         var r = session.resident();
         var body = new SessionResponse(session.accessToken(), session.expiresAt(),
                 new ResidentMe(r.residentId(), r.fullName(), r.mobile(), r.hostelId(), r.readOnly(),
                         List.of("RESIDENT")),
-                List.of(), null);
+                List.of(), null, mobile ? session.refreshToken() : null);
+        if (mobile) {
+            return ResponseEntity.ok(body);
+        }
         ResponseCookie c = cookie(session.refreshToken(),
                 Duration.ofDays(props.security().residentRefreshTokenDays()));
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, c.toString()).body(body);
