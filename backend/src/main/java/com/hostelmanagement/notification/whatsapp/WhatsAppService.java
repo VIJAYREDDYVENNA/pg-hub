@@ -155,7 +155,8 @@ public class WhatsAppService {
             m.setTemplateParams(String.join(PARAM_SEP, params));
         }
         attempt(m, new WhatsAppProvider.OutboundMessage(m.getToPhone(), m.getBody(), providerTemplate,
-                template == null ? "en" : template.getLanguageCode(), params, m.getTemplateCode()));
+                template == null ? "en" : template.getLanguageCode(), params, m.getTemplateCode(),
+                hostel == null ? null : hostel.getName()));
         return m;
     }
 
@@ -283,8 +284,12 @@ public class WhatsAppService {
                     useTemplate ? template.getProviderTemplate() : null,
                     template == null ? "en" : template.getLanguageCode(),
                     useTemplate ? List.of(m.getTemplateParams().split(PARAM_SEP, -1)) : List.of(),
-                    m.getTemplateCode()));
+                    m.getTemplateCode(), hostelName(m.getHostelId())));
         }
+    }
+
+    private String hostelName(Long hostelId) {
+        return hostelId == null ? null : hostelRepository.findById(hostelId).map(Hostel::getName).orElse(null);
     }
 
     /** A reminder for an invoice that has been paid, waived or cancelled since it first failed. */

@@ -30,6 +30,14 @@ class MetaCloudPayloadTest {
     }
 
     @Test
+    void theHeadingNamesTheHostel() {
+        var t = template(provider("general", "otp").payload(new OutboundMessage("919999999999",
+                "body", "rent_reminder", "en", List.of("x"), "RENT_REMINDER", "Green View PG")));
+
+        assertThat(t.get("components").toString()).contains("Green View PG - Rent reminder");
+    }
+
+    @Test
     void signInCodeGoesInTheBodyAndTheCopyButton() {
         var t = template(provider("general", "otp").payload(new OutboundMessage("919999999999",
                 "123456 is your code", null, "en", List.of("123456"), WhatsAppService.OTP_TEMPLATE)));

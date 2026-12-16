@@ -97,7 +97,7 @@ public class MetaCloudWhatsAppProvider implements WhatsAppProvider {
                             "parameters", List.of(text(code)))));
         } else if (!otp && notBlank(cfg.templateName())) {
             putTemplate(payload, cfg.templateName(), cfg.templateLanguage(),
-                    List.of(body(List.of(clip(title(m.templateCode()), MAX_TITLE), clip(m.body(), MAX_TEXT)))));
+                    List.of(body(List.of(clip(title(m.hostelName(), m.templateCode()), MAX_TITLE), clip(m.body(), MAX_TEXT)))));
         } else if (notBlank(m.providerTemplate())) {
             putTemplate(payload, m.providerTemplate(), m.languageCode() == null ? "en" : m.languageCode(),
                     m.templateParameters().isEmpty() ? List.of() : List.of(body(m.templateParameters())));
@@ -128,8 +128,14 @@ public class MetaCloudWhatsAppProvider implements WhatsAppProvider {
         return Map.of("type", "text", "text", value);
     }
 
+    /** The hostel first, so the reader knows who is writing: "Green View PG - Rent reminder". */
+    private static String title(String hostelName, String templateCode) {
+        String kind = kind(templateCode);
+        return notBlank(hostelName) ? hostelName.trim() + " - " + kind : kind;
+    }
+
     /** RENT_REMINDER becomes "Rent reminder". */
-    private static String title(String templateCode) {
+    private static String kind(String templateCode) {
         if (templateCode == null || "CUSTOM".equals(templateCode)) {
             return "Message";
         }
