@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { inviteResult } from '@hostelhub/shared/invite';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import SummaryCard from '../../components/common/SummaryCard';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -124,6 +125,7 @@ export default function ResidentProfilePage() {
   const [admitting, setAdmitting] = useState(false);
   const photoRef = useRef(null);
   const canManage = can('RESIDENT_MANAGE');
+  const [inviting, setInviting] = useState(false);
   const tabs = TABS.filter((t) => !t.perm || can(t.perm));
   const tab = tabs.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'overview';
 
@@ -140,6 +142,18 @@ export default function ResidentProfilePage() {
     const next = new URLSearchParams(params);
     if (key === 'overview') next.delete('tab'); else next.set('tab', key);
     setParams(next, { replace: true });
+  };
+
+  const sendAppAccess = async () => {
+    setInviting(true);
+    try {
+      const outcome = inviteResult(await residentApi.sendAppAccess(Number(id)));
+      notify(outcome.message, outcome.ok ? 'success' : 'warning');
+    } catch (ex) {
+      notify(errorMessage(ex), 'danger');
+    } finally {
+      setInviting(false);
+    }
   };
 
   const uploadPhoto = async (e) => {
@@ -220,7 +234,11 @@ export default function ResidentProfilePage() {
             {canManage && !a && <button type="button" className="btn btn-primary" onClick={() => setAdmitting(true)}><Icon className="bi bi-door-open me-1" />Admit</button>}
             {can('PAYMENT_COLLECT') && a && <Link to={`/payments/collect?residentId=${p.id}`} className="btn btn-soft"><Icon className="bi bi-cash-coin me-1" />Collect</Link>}
             {canManage && <Link to={`/residents/${p.id}/edit`} className="btn btn-light"><Icon className="bi bi-pencil me-1" />Edit</Link>}
-            <button type="button" className="btn btn-light" onClick={() => window.print()}><Icon className="bi bi-printer me-1" />Print admission record</button>
+            {can('RESIDENT_PORTAL_MANAGE') && a && (
+              <button type="button" className="btn btn-light" onClick={sendAppAccess} disabled={inviting}>
+                <Icon className="bi bi-phone me-1" />{inviting ? 'Sending…' : 'App access'}
+              </button>
+            )}
           </div>
         </div>
       </header>

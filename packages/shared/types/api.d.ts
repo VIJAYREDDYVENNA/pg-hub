@@ -708,6 +708,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/residents/{id}/portal-access/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send this resident the sign-in link on WhatsApp, turning app access on */
+        post: operations["invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/residents/{id}/photo": {
         parameters: {
             query?: never;
@@ -4021,6 +4038,11 @@ export interface components {
             status?: string;
             planRow?: string;
         };
+        InviteDto: {
+            status?: string;
+            error?: string;
+            link?: string;
+        };
         VacateRequestBody: {
             /** Format: date */
             requestedCheckoutDate: string;
@@ -7044,6 +7066,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResidentProfile"];
+                };
+            };
+        };
+    };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InviteDto"];
                 };
             };
         };

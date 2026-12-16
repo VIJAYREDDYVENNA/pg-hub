@@ -1,12 +1,15 @@
 import { GENDERS, ID_TYPES } from '@hostelhub/shared/constants';
-import { check, EMAIL, OPT_PHONE, PHONE } from '@hostelhub/shared/validation';
+import { check, EMAIL, MONEY_RULE, OPT_PHONE, PHONE } from '@hostelhub/shared/validation';
+import { vacantRooms } from '@hostelhub/shared/vacancies';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { api } from '../../src/api';
-import { useSubmit } from '../../src/form';
+import { useAuth } from '../../src/auth';
+import { isoToday, useSubmit } from '../../src/form';
+import { useLoad } from '../../src/hooks';
 import { Guard, HostelPicker, useHostels } from '../../src/staff';
-import { Body, Button, Choice, DateField, Field, Loading, Note, Screen } from '../../src/ui';
+import { Body, Button, Card, Choice, DateField, Field, Heading, Loading, Muted, Note, notify, Screen } from '../../src/ui';
 
 const FIELDS = ['fullName', 'mobile', 'alternateMobile', 'email', 'dateOfBirth', 'gender', 'occupation', 'address',
   'emergencyContactName', 'emergencyContactPhone', 'guardianName', 'guardianPhone', 'guardianRelation',
@@ -21,6 +24,25 @@ export default function ResidentForm() {
   const [loaded, setLoaded] = useState(!id);
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const { busy, error, setError, run } = useSubmit();
+  const { can } = useAuth();
+  const assigning = !id && can('RESIDENT_MANAGE');
+  const [bedId, setBedId] = useState(0);
+  const [rent, setRent] = useState('');
+  const [deposit, setDeposit] = useState('');
+  const vacancies = useLoad<any[]>(async () => {
+    if (!assigning || !hostelId) return [];
+    const page: any = await api.roomApi.list({ hostelId, size: 200 });
+    return vacantRooms(page.content);
+  }, [hostelId, assigning]);
+  const rooms = vacancies.data || [];
+  // A bed belongs to one hostel: changing hostel drops the choice.
+  useEffect(() => { setBedId(0); }, [hostelId]);
+
+  const choose = (room: any, bed: any) => {
+    setBedId(bed.id);
+    setRent(bed.rent > 0 ? String(bed.rent) : '');
+    setDeposit(String(room.deposit));
+  };
 
   // Loaded once: reloading on focus would overwrite what has been typed.
   useEffect(() => {
@@ -56,10 +78,27 @@ export default function ResidentForm() {
       setError(!hostelId ? 'Select a hostel' : 'Check the highlighted fields.');
       return;
     }
+    const moneyError = bedId ? check(rent, { required: 'Enter the rent', ...MONEY_RULE })
+      || check(deposit, MONEY_RULE) || (Number(rent) > 0 ? null : 'Enter the monthly rent') : null;
+    if (moneyError) {
+      setError(moneyError);
+      return;
+    }
     run(async () => {
       const body: any = { hostelId, whatsappOptIn: optIn };
       FIELDS.forEach((f) => { body[f] = (v[f] || '').trim() || null; });
       const saved: any = id ? await api.residentApi.update(Number(id), body) : await api.residentApi.create(body);
+      if (assigning && bedId) {
+        try {
+          await api.admissionApi.admit({
+            residentId: saved.id, bedId, admissionDate: isoToday(), monthlyRent: Number(rent),
+            securityDeposit: Number(deposit || 0), billingCycle: 'MONTHLY', sendWhatsApp: optIn,
+          });
+        } catch (e: any) {
+          // The resident is saved; only the bed was not assigned.
+          notify('Added without a bed', e?.response?.data?.message || 'The bed could not be assigned.');
+        }
+      }
       router.dismissTo(`/staff/residents/${saved.id}`);
     });
   };
@@ -71,6 +110,25 @@ export default function ResidentForm() {
           <>
             <HostelPicker hostels={hostels.data} value={hostelId} onChange={setHostelId} all={false} />
             {input('fullName', 'Full name')}
+            {assigning && (
+              <Card>
+                <Heading>Room and bed</Heading>
+                {vacancies.loading && <Muted>Loading vacant beds…</Muted>}
+                {!vacancies.loading && !rooms.length && <Note kind="warning">There is no vacant bed in this hostel.</Note>}
+                {rooms.map((room) => (
+                  <Choice key={room.id} label={`${room.title} · ${room.where} · ${room.roomType}`} value={bedId}
+                    options={room.beds.map((b: any) => ({ value: b.id, label: `Bed ${b.label}` }))}
+                    onChange={(value) => choose(room, room.beds.find((b: any) => b.id === value))} />
+                ))}
+                {!!bedId && (
+                  <>
+                    <Field label="Monthly rent (₹)" value={rent} onChangeText={setRent} keyboardType="decimal-pad" />
+                    <Field label="Security deposit (₹)" value={deposit} onChangeText={setDeposit} keyboardType="decimal-pad" />
+                    <Button variant="link" title="Assign a bed later" onPress={() => setBedId(0)} />
+                  </>
+                )}
+              </Card>
+            )}
             {input('mobile', 'Mobile', { keyboardType: 'phone-pad' })}
             {input('alternateMobile', 'Alternate mobile', { keyboardType: 'phone-pad' })}
             {input('email', 'Email', { keyboardType: 'email-address', autoCapitalize: 'none' })}

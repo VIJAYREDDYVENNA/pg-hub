@@ -91,6 +91,7 @@ export function createApi(api) {
     uploadDocument: (id, file, category) => upload(`/residents/${id}/documents`, file, { category }),
     portalAccess: (id) => get(`/residents/${id}/portal-access`),
     setPortalAccess: (id, enabled) => put(`/residents/${id}/portal-access`, { enabled }),
+    sendAppAccess: (id) => post(`/residents/${id}/portal-access/invite`),
   };
 
   const admissionApi = {

@@ -25,5 +25,11 @@ class ResidentAccessOnAdmissionTest extends PaymentIntegrationTestBase {
 
         var access = body(send(get("/api/residents/{id}/portal-access", t.residentId()), t.owner(), null));
         assertTrue(access.path("enabled").asBoolean(), access.toString());
+
+        var invite = body(send(post("/api/residents/{id}/portal-access/invite", t.residentId()), t.owner(), null));
+        assertTrue(invite.path("link").asText().endsWith("/resident/code"), invite.toString());
+        assertTrue(invite.has("status"), invite.toString());
+        assertEquals(403, send(post("/api/residents/{id}/portal-access/invite", t.residentId()), t.viewer(), null)
+                .getResponse().getStatus());
     }
 }

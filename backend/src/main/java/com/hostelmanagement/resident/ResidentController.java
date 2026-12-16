@@ -109,6 +109,13 @@ public class ResidentController {
         return portalAccess.set(id, req.enabled());
     }
 
+    @Operation(summary = "Send this resident the sign-in link on WhatsApp, turning app access on")
+    @PostMapping("/{id}/portal-access/invite")
+    @PreAuthorize("hasAuthority('PERM_RESIDENT_PORTAL_MANAGE')")
+    public ResidentPortalAccessService.InviteDto invite(@PathVariable Long id) {
+        return portalAccess.invite(id);
+    }
+
     public record PortalAccessRequest(boolean enabled) {
     }
 }

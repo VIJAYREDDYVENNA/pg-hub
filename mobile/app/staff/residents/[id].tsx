@@ -1,3 +1,4 @@
+import { inviteResult } from '@hostelhub/shared/invite';
 import { MESSAGE_STATUS } from '@hostelhub/shared/status';
 import { router, useLocalSearchParams } from 'expo-router';
 import { api } from '../../../src/api';
@@ -6,7 +7,7 @@ import { date, dateTime, money } from '../../../src/format';
 import { useLoad } from '../../../src/hooks';
 import { Guard } from '../../../src/staff';
 import { openFile } from '../../../src/files';
-import { Async, Badge, Button, Card, confirm, Detail, failed, Heading, Item, Muted, Screen, Title } from '../../../src/ui';
+import { Async, Badge, Button, Card, confirm, Detail, failed, Heading, Item, Muted, notify, Screen, Title } from '../../../src/ui';
 
 export default function ResidentProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,6 +17,12 @@ export default function ResidentProfile() {
   const portal = useLoad<any>(() => api.residentApi.portalAccess(Number(id)).catch(() => null), [id]);
   const documents = useLoad<any>(() => api.documentRequestApi.list({ residentId: Number(id) }).catch(() => []), [id]);
   const messages = useLoad<any>(() => api.whatsappApi.messages({ residentId: Number(id), size: 5 }).catch(() => null), [id]);
+
+  const sendAppAccess = () => api.residentApi.sendAppAccess(Number(id)).then((result: any) => {
+    const outcome = inviteResult(result);
+    notify(outcome.ok ? 'Sent' : 'Not sent', outcome.message);
+    portal.reload();
+  }).catch(failed);
 
   const setAccess = (enabled: boolean) => confirm(enabled ? 'Turn on app access?' : 'Turn off app access?',
     enabled ? 'The resident can sign in with their mobile number.' : 'The resident is signed out everywhere.',
@@ -81,8 +88,11 @@ export default function ResidentProfile() {
                     <Detail label="Access" value={portal.data.enabled ? 'On' : 'Off'} />
                     {!!portal.data.lastLoginAt && <Detail label="Last sign-in" value={dateTime(portal.data.lastLoginAt)} />}
                     {can('RESIDENT_PORTAL_MANAGE') && (
-                      <Button variant="outline" title={portal.data.enabled ? 'Turn off' : 'Turn on'}
-                        onPress={() => setAccess(!portal.data.enabled)} />
+                      <>
+                        <Button variant="outline" title={portal.data.enabled ? 'Turn off' : 'Turn on'}
+                          onPress={() => setAccess(!portal.data.enabled)} />
+                        <Button title="App access" icon="phone-portrait-outline" onPress={sendAppAccess} />
+                      </>
                     )}
                   </Card>
                 )}

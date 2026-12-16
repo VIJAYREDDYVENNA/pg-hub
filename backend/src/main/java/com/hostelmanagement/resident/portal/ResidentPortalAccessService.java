@@ -1,5 +1,6 @@
 package com.hostelmanagement.resident.portal;
 
+import com.hostelmanagement.config.AppProperties;
 import com.hostelmanagement.common.ApiException;
 import com.hostelmanagement.common.AppClock;
 import com.hostelmanagement.common.audit.AuditService;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Map;
 
 /**
  * Staff side of resident portal access: who may sign in to the resident app.
@@ -37,6 +39,7 @@ public class ResidentPortalAccessService {
     private final WhatsAppService whatsApp;
     private final AuditService auditService;
     private final AppClock clock;
+    private final AppProperties props;
 
     public record PortalAccessDto(Long residentId, boolean enabled, String mobile, Instant lastLoginAt,
                                   Instant enabledAt, LocalDate accessExpiresOn, boolean lockedOut) {
@@ -92,6 +95,21 @@ public class ResidentPortalAccessService {
         auditService.log(enabled ? "RESIDENT_PORTAL_ENABLED" : "RESIDENT_PORTAL_DISABLED",
                 "RESIDENT", residentId, r.getFullName());
         return get(residentId);
+    }
+
+    /** What happened to the message carrying the sign-in link. */
+    public record InviteDto(String status, String error, String link) {
+    }
+
+    /** Turns app access on and sends the resident the sign-in link on WhatsApp. */
+    @Transactional
+    public InviteDto invite(Long residentId) {
+        set(residentId, true);
+        Resident r = accessible(residentId);
+        String link = props.frontendBaseUrl().replaceAll("/+$", "") + "/resident/code";
+        var sent = whatsApp.send(new WhatsAppService.SendCommand(r.getOwnerId(), r.getHostelId(), residentId, null,
+                "APP_ACCESS", Map.of("link", link), null, "RESIDENT_LOGIN", residentId, CurrentUser.get().userId()));
+        return new InviteDto(sent.getStatus(), sent.getErrorMessage(), link);
     }
 
     /**

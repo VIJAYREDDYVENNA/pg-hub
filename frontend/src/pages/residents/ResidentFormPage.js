@@ -9,7 +9,8 @@ import { GENDERS, ID_TYPES } from '../../components/residents/ResidentBits';
 import { useAuth } from '../../context/AuthContext';
 import { useHostels } from '../../context/HostelContext';
 import { useToast } from '../../context/ToastContext';
-import { residentApi } from '../../services/endpoints';
+import VacancyPicker from '../../components/residents/VacancyPicker';
+import { admissionApi, residentApi } from '../../services/endpoints';
 import { errorMessage } from '../../services/apiClient';
 import { today } from '../../utils/format';
 import Icon from '../../components/common/Icon';
@@ -57,11 +58,25 @@ export default function ResidentFormPage() {
   const [profile, setProfile] = useState(null);
   const [formError, setFormError] = useState(null);
   const [created, setCreated] = useState(null);
-  const { register, handleSubmit, reset, setError, setValue, getValues, formState: { errors, isSubmitting } } = useForm({
+  const [bed, setBed] = useState(null);
+  const [rent, setRent] = useState('');
+  const [deposit, setDeposit] = useState('');
+  const { register, handleSubmit, reset, setError, setValue, getValues, watch, formState: { errors, isSubmitting } } = useForm({
     defaultValues: emptyForm(selectedHostelId),
   });
 
   useEffect(() => { document.title = `${isEdit ? 'Edit resident' : 'Add resident'} · HostelHub`; }, [isEdit]);
+
+  const assigning = !isEdit && can('RESIDENT_MANAGE');
+  const hostelId = Number(watch('hostelId')) || null;
+  // A bed belongs to one hostel: changing hostel drops the choice.
+  useEffect(() => { setBed(null); }, [hostelId]);
+
+  const chooseBed = (choice) => {
+    setBed(choice);
+    setRent(choice && choice.rent > 0 ? String(choice.rent) : '');
+    setDeposit(choice ? String(choice.room.deposit) : '');
+  };
 
   const load = async () => {
     setLoading(true); setLoadError(null);
@@ -80,6 +95,12 @@ export default function ResidentFormPage() {
 
   const submit = async (v) => {
     setFormError(null);
+    const money = /^\d+(\.\d{1,2})?$/;
+    if (assigning && bed && !(money.test(rent.trim()) && Number(rent) > 0 && money.test(deposit.trim()))) {
+      setFormError('Enter the monthly rent and the deposit (0 if none) for the chosen bed.');
+      window.scrollTo(0, 0);
+      return;
+    }
     try {
       const body = toResidentRequest(v);
       // A disabled select is not submitted: keep the current hostel for admitted residents.
@@ -91,6 +112,22 @@ export default function ResidentFormPage() {
       } else {
         const res = await residentApi.create(body);
         notify(`${res.fullName || body.fullName} added.`);
+        if (assigning && bed) {
+          try {
+            await admissionApi.admit({
+              residentId: res.id, bedId: bed.id, admissionDate: today(), monthlyRent: rent.trim(),
+              securityDeposit: deposit.trim(), billingCycle: 'MONTHLY', sendWhatsApp: body.whatsappOptIn,
+            });
+            notify(`Assigned to ${bed.room.title}, bed ${bed.label}.`);
+            navigate(`/residents/${res.id}?tab=stay`);
+            return;
+          } catch (e) {
+            // The resident is saved; only the bed was not assigned.
+            notify(`Added, but the bed could not be assigned: ${errorMessage(e)}`, 'danger');
+            navigate(`/residents/${res.id}?tab=stay&admit=1`);
+            return;
+          }
+        }
         setCreated(res);
         window.scrollTo(0, 0);
       }
@@ -132,7 +169,7 @@ export default function ResidentFormPage() {
   return (
     <>
       <PageHeader title={isEdit ? `Edit ${profile?.fullName || 'resident'}` : 'Add resident'} icon={isEdit ? 'bi-pencil-square' : 'bi-person-plus'}
-        subtitle={isEdit ? 'Update personal and contact details' : 'Register a resident. You can admit them to a bed afterwards.'}
+        subtitle={isEdit ? 'Update personal and contact details' : 'Register a resident and assign them a vacant bed.'}
         actions={<Link to={isEdit ? `/residents/${id}` : '/residents'} className="btn btn-light"><Icon className="bi bi-arrow-left me-1" />Back</Link>} />
 
       <form onSubmit={handleSubmit(submit)} noValidate>
@@ -149,6 +186,26 @@ export default function ResidentFormPage() {
           <div className="col-md-4"><FormField label="Occupation" name="occupation" register={register} errors={errors} placeholder="Student, IT professional…"
             rules={{ maxLength: { value: 100, message: 'Max 100 characters' } }} /></div>
         </Section>
+
+        {assigning && (
+          <section className="hh-card mb-3">
+            <h2 className="hh-card-title mb-3"><Icon className="bi bi-door-open me-2 text-primary-hh" aria-hidden="true" />Room and bed</h2>
+            <VacancyPicker hostelId={hostelId} value={bed?.id ?? null} onChoose={chooseBed} />
+            {bed ? (
+              <div className="row g-2 mt-2">
+                <div className="col-12"><strong>{bed.room.title}, bed {bed.label}</strong></div>
+                <div className="col-6 col-md-3">
+                  <label className="form-label" htmlFor="new-rent">Monthly rent (₹)</label>
+                  <input id="new-rent" className="form-control" inputMode="decimal" value={rent} onChange={(e) => setRent(e.target.value)} />
+                </div>
+                <div className="col-6 col-md-3">
+                  <label className="form-label" htmlFor="new-deposit">Security deposit (₹)</label>
+                  <input id="new-deposit" className="form-control" inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} />
+                </div>
+              </div>
+            ) : <div className="form-text">Choose a bed to assign it today. Leave this empty to assign one later.</div>}
+          </section>
+        )}
 
         <Section title="Contact" icon="bi-telephone">
           <div className="col-md-6"><FormField label="Mobile" name="mobile" type="tel" inputMode="tel" autoComplete="tel" register={register} errors={errors}
