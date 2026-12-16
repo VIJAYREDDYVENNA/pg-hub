@@ -151,7 +151,7 @@ public class WhatsAppService {
             m.setTemplateParams(String.join(PARAM_SEP, params));
         }
         attempt(m, new WhatsAppProvider.OutboundMessage(m.getToPhone(), m.getBody(), providerTemplate,
-                template == null ? "en" : template.getLanguageCode(), params));
+                template == null ? "en" : template.getLanguageCode(), params, m.getTemplateCode()));
         return m;
     }
 
@@ -265,7 +265,8 @@ public class WhatsAppService {
             attempt(m, new WhatsAppProvider.OutboundMessage(m.getToPhone(), m.getBody(),
                     useTemplate ? template.getProviderTemplate() : null,
                     template == null ? "en" : template.getLanguageCode(),
-                    useTemplate ? List.of(m.getTemplateParams().split(PARAM_SEP, -1)) : List.of()));
+                    useTemplate ? List.of(m.getTemplateParams().split(PARAM_SEP, -1)) : List.of(),
+                    m.getTemplateCode()));
         }
     }
 
@@ -312,7 +313,9 @@ public class WhatsAppService {
         }
         attempt(m, new WhatsAppProvider.OutboundMessage(m.getToPhone(), body,
                 template == null ? null : template.getProviderTemplate(),
-                template == null ? "en" : template.getLanguageCode(), params));
+                template == null ? "en" : template.getLanguageCode(), params, OTP_TEMPLATE));
+        // Never retried: the code is not stored, so a retry could only send the redacted text
+        m.setNextAttemptAt(null);
         return m;
     }
 

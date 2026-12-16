@@ -6,7 +6,7 @@ import java.util.List;
 public interface WhatsAppProvider {
 
     record OutboundMessage(String toPhone, String body, String providerTemplate, String languageCode,
-                           List<String> templateParameters) {
+                           List<String> templateParameters, String templateCode) {
     }
 
     /**

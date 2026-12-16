@@ -81,13 +81,18 @@ app:
   whatsapp:
     # MOCK (default) records simulated messages only. META uses the WhatsApp Cloud API.
     mode: ${WHATSAPP_MODE:MOCK}
-    api-version: ${WHATSAPP_API_VERSION:v21.0}
+    api-version: ${WHATSAPP_API_VERSION:v27.0}
     phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
     access-token: ${WHATSAPP_ACCESS_TOKEN:}
     app-secret: ${WHATSAPP_APP_SECRET:}
     webhook-verify-token: ${WHATSAPP_WEBHOOK_VERIFY_TOKEN:}
     default-country-code: ${WHATSAPP_DEFAULT_COUNTRY_CODE:91}
     max-attempts: 3
+    # Optional general-purpose templates. Set = used instead of the per-message-type templates.
+    # template-name: Utility, body {{1}} title and {{2}} text. otp-template-name: Authentication, copy code.
+    template-name: ${WHATSAPP_TEMPLATE_NAME:}
+    otp-template-name: ${WHATSAPP_OTP_TEMPLATE_NAME:}
+    template-language: ${WHATSAPP_TEMPLATE_LANGUAGE:en}
   reminders:
     # Master switch for the daily job. Each owner also has to enable "automatic reminders" in Settings.
     enabled: ${RENT_REMINDERS_ENABLED:true}

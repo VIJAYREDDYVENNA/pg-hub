@@ -91,13 +91,16 @@ public record AppProperties(
     }
 
     public record WhatsApp(@DefaultValue("MOCK") String mode,
-                           @DefaultValue("v21.0") String apiVersion,
+                           @DefaultValue("v27.0") String apiVersion,
                            String phoneNumberId,
                            String accessToken,
                            String appSecret,
                            String webhookVerifyToken,
                            @DefaultValue("91") String defaultCountryCode,
-                           @DefaultValue("3") int maxAttempts) {
+                           @DefaultValue("3") int maxAttempts,
+                           String templateName,
+                           String otpTemplateName,
+                           @DefaultValue("en") String templateLanguage) {
 
         public boolean isMock() {
             return !"META".equalsIgnoreCase(mode);
