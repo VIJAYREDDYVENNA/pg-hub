@@ -64,7 +64,7 @@ export function isSessionAlive(retryAfterMs) {
 export const refreshSession = singleFlight(() => {
   const url = isResidentMode() ? '/api/resident/auth/refresh' : '/api/auth/refresh';
   return axios
-    .post(url, null, { withCredentials: true })
+    .post(url, {}, { withCredentials: true })
     .then((res) => { accessToken = res.data.accessToken; return res.data; });
 });
 

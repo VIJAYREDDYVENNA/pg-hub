@@ -20,7 +20,7 @@ export function createApi(api) {
     /** The one sign-in for everyone; `identifier` is an e-mail address (staff) or a mobile (resident). */
     signIn: (identifier, password) => post('/auth/sign-in', { identifier, password }),
     login: (email, password) => post('/auth/login', { email, password }),
-    logout: (body) => post('/auth/logout', body),
+    logout: (body) => post('/auth/logout', body || {}),
     me: () => get('/auth/me'),
     updateProfile: (body) => put('/auth/me', body),
     forgotPassword: (email) => post('/auth/forgot-password', { email }),
@@ -218,7 +218,7 @@ export function createApi(api) {
     verifyCode: (challengeId, code) => post('/resident/auth/verify', { challengeId, code }),
     selectProfile: (challengeId, selectionToken, residentId) =>
       post('/resident/auth/select', { challengeId, selectionToken, residentId }),
-    logout: (body) => post('/resident/auth/logout', body),
+    logout: (body) => post('/resident/auth/logout', body || {}),
 
     me: () => get('/resident/me'),
     dashboard: () => get('/resident/dashboard'),

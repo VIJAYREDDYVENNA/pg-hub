@@ -33,21 +33,21 @@ test('a cold load inside the resident app refreshes against the resident endpoin
   const { client, axios } = loadClient('/resident/payments');
   expect(client.getAuthMode()).toBe('resident');
   await client.refreshSession();
-  expect(axios.post).toHaveBeenCalledWith('/api/resident/auth/refresh', null, { withCredentials: true });
+  expect(axios.post).toHaveBeenCalledWith('/api/resident/auth/refresh', {}, { withCredentials: true });
 });
 
 test('a cold load anywhere else refreshes against the staff endpoint', async () => {
   const { client, axios } = loadClient('/payments');
   expect(client.getAuthMode()).toBe('staff');
   await client.refreshSession();
-  expect(axios.post).toHaveBeenCalledWith('/api/auth/refresh', null, { withCredentials: true });
+  expect(axios.post).toHaveBeenCalledWith('/api/auth/refresh', {}, { withCredentials: true });
 });
 
 test('signing in switches the mode, so the next refresh follows the portal just entered', async () => {
   const { client, axios } = loadClient('/login');
   client.setAuthMode('resident');
   await client.refreshSession();
-  expect(axios.post).toHaveBeenCalledWith('/api/resident/auth/refresh', null, { withCredentials: true });
+  expect(axios.post).toHaveBeenCalledWith('/api/resident/auth/refresh', {}, { withCredentials: true });
 });
 
 test('a signed-in resident opening "/" is restored through the resident endpoint', async () => {
