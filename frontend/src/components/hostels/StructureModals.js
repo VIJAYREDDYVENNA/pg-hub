@@ -6,12 +6,12 @@ import { bedApi, buildingApi, floorApi, roomApi } from '../../services/endpoints
 import { errorMessage } from '../../services/apiClient';
 import { useToast } from '../../context/ToastContext';
 import { money } from '../../utils/format';
+import { bedsForRoomType, roomTypeOptions, DEFAULT_ROOM_TYPE } from './roomTypes';
 
 const blank = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim());
 const int = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : parseInt(v, 10));
 const MONEY_RULE = { pattern: { value: /^\d+(\.\d{1,2})?$/, message: 'Enter an amount like 5000 or 5000.50' } };
 
-export const ROOM_TYPES = ['Single', 'Double', 'Triple', 'Four sharing', 'Dormitory', 'Deluxe', 'AC Double', 'AC Triple'];
 const ACTIVE_OPTIONS = [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }];
 export const ROOM_CONFIG_STATUS = [
   { value: 'AVAILABLE', label: 'Available' },
@@ -132,7 +132,8 @@ export function RoomModal({ show, floorId, floors = [], room, onClose, onSaved }
   const defaults = room
     ? { floorId: String(floorId), roomNumber: room.roomNumber, roomType: room.roomType, totalBeds: room.totalBeds,
       monthlyRentPerBed: room.monthlyRentPerBed ?? '', securityDeposit: room.securityDeposit ?? '', amenities: room.amenities || '', status: room.status || 'AVAILABLE' }
-    : { floorId: String(floorId), roomNumber: '', roomType: 'Double', totalBeds: 2, monthlyRentPerBed: '', securityDeposit: '', amenities: '', status: 'AVAILABLE' };
+    : { floorId: String(floorId), roomNumber: '', roomType: DEFAULT_ROOM_TYPE, totalBeds: bedsForRoomType(DEFAULT_ROOM_TYPE), monthlyRentPerBed: '', securityDeposit: '', amenities: '', status: 'AVAILABLE' };
+  const typeOptions = roomTypeOptions(room?.roomType);
   const save = (v) => {
     const body = {
       floorId: Number(v.floorId), roomNumber: v.roomNumber.trim(), roomType: v.roomType.trim(), totalBeds: int(v.totalBeds),
@@ -145,18 +146,23 @@ export function RoomModal({ show, floorId, floors = [], room, onClose, onSaved }
     <FormModal show={show} title={room ? `Edit room ${room.roomNumber}` : 'Add room'} formId="room-form" defaults={defaults}
       save={save} onClose={onClose} onSaved={onSaved} submitLabel={room ? 'Save changes' : 'Add room'}
       successMessage={(v) => (room ? `Room ${v.roomNumber} updated.` : `Room ${v.roomNumber} added with ${v.totalBeds} bed(s).`)}>
-      {({ register, formState: { errors } }) => (
+      {({ register, setValue, formState: { errors } }) => (
         <>
           <div className="row g-0 gx-sm-3">
             <div className="col-sm-6"><FormField label="Room number" name="roomNumber" register={register} errors={errors} placeholder="e.g. 101"
               rules={{ required: 'Enter the room number', maxLength: { value: 20, message: 'Max 20 characters' } }} /></div>
             <div className="col-sm-6">
-              <FormField label="Room type" name="roomType" list="room-type-options" register={register} errors={errors}
-                rules={{ required: 'Enter the room type', maxLength: { value: 30, message: 'Max 30 characters' } }} />
-              <datalist id="room-type-options">{ROOM_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
+              <FormField label="Room type" name="roomType" as="select" options={typeOptions} register={register} errors={errors}
+                rules={{ required: 'Select the room type' }}
+                // Choosing a type suggests its bed count; the number stays editable for rooms that do not
+                // match their label (a "Deluxe" with three beds, say).
+                onChange={(e) => {
+                  const beds = bedsForRoomType(e.target.value);
+                  if (beds) setValue('totalBeds', beds, { shouldValidate: true });
+                }} />
             </div>
             <div className="col-sm-4"><FormField label="Beds" name="totalBeds" type="number" min={1} max={30} inputMode="numeric" register={register} errors={errors}
-              help={room ? 'Reducing removes free beds only.' : 'Beds are labelled A, B, C…'}
+              help={room ? 'Reducing removes free beds only.' : 'Set by the room type; change it if this room differs.'}
               rules={{ required: 'Enter the number of beds', min: { value: 1, message: 'At least 1 bed' }, max: { value: 30, message: 'At most 30 beds' } }} /></div>
             <div className="col-sm-4"><FormField label="Rent per bed / month (₹)" name="monthlyRentPerBed" inputMode="decimal" register={register} errors={errors}
               rules={{ required: 'Enter the rent', ...MONEY_RULE }} /></div>

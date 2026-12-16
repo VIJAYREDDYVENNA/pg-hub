@@ -44,6 +44,9 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class WhatsAppService {
 
+    /** Template code for the resident sign-in code; must be an Authentication-category template at Meta. */
+    public static final String OTP_TEMPLATE = "RESIDENT_OTP";
+
     private static final String PARAM_SEP = "";
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{\\s*(\\w+)\\s*}}");
 
@@ -264,6 +267,58 @@ public class WhatsAppService {
                     template == null ? "en" : template.getLanguageCode(),
                     useTemplate ? List.of(m.getTemplateParams().split(PARAM_SEP, -1)) : List.of()));
         }
+    }
+
+    /**
+     * Sends a resident sign-in code.
+     *
+     * <p>This deliberately does not go through {@link #send(SendCommand)}, for two reasons. First, that path
+     * drops the message with {@code SKIPPED_NO_CONSENT} unless the resident has opted in to WhatsApp — but
+     * {@code whatsapp_opt_in} is marketing consent, and a login code the resident has just asked for is
+     * transactional, so applying it would make the portal unusable for almost everyone. Second, that path
+     * persists the rendered body to {@code whatsapp_messages}; the code is redacted here so it is never
+     * stored in plaintext anywhere.
+     *
+     * <p>In production this needs a Meta-approved Authentication-category template under the code
+     * {@code RESIDENT_OTP}; without one, Meta rejects or throttles the send.
+     */
+    @Transactional
+    public WhatsAppMessage sendOtp(Long ownerId, Long hostelId, String toPhone, String code, int validMinutes) {
+        NotificationTemplate template = templateOrNull(ownerId, OTP_TEMPLATE);
+        Map<String, String> vars = new HashMap<>();
+        vars.put("code", code);
+        vars.put("minutes", String.valueOf(validMinutes));
+        List<String> params = new ArrayList<>();
+        String body = template != null && template.isActive()
+                ? render(template.getBody(), vars, params)
+                : code + " is your " + validMinutes + "-minute sign-in code. Do not share it with anyone.";
+        if (params.isEmpty()) {
+            params.add(code);
+        }
+
+        WhatsAppMessage m = new WhatsAppMessage();
+        m.setOwnerId(ownerId);
+        m.setHostelId(hostelId);
+        m.setToPhone(normalize(toPhone));
+        m.setTemplateCode(OTP_TEMPLATE);
+        // The code itself must not be recoverable from the message log.
+        m.setBody(body.replace(code, "******"));
+        m.setSimulated(provider.isSimulated());
+        m.setRelatedType("RESIDENT_LOGIN");
+        m.setStatus("QUEUED");
+        repository.save(m);
+        if (template != null && template.getProviderTemplate() != null) {
+            m.setTemplateParams(String.join(PARAM_SEP, "******"));
+        }
+        attempt(m, new WhatsAppProvider.OutboundMessage(m.getToPhone(), body,
+                template == null ? null : template.getProviderTemplate(),
+                template == null ? "en" : template.getLanguageCode(), params));
+        return m;
+    }
+
+    /** Exposes the shared phone normalisation so the resident portal keys logins the same way. */
+    public String normalizePhone(String phone) {
+        return normalize(phone);
     }
 
     private void attempt(WhatsAppMessage m, WhatsAppProvider.OutboundMessage out) {

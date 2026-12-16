@@ -8,6 +8,20 @@ let accessToken = null;
 let refreshPromise = null;
 let onSessionExpired = () => {};
 
+/**
+ * Which portal this tab is in: 'staff' (owners, managers, super admins) or 'resident'. The two have
+ * separate refresh endpoints and separate cookies, and the access token only lives in memory, so on a
+ * cold load there is nothing to tell them apart — hence the initial guess from the URL below, made
+ * before React mounts and AuthProvider calls refreshSession().
+ */
+let authMode = typeof window !== 'undefined' && window.location.pathname.startsWith('/resident')
+  ? 'resident'
+  : 'staff';
+
+export const setAuthMode = (mode) => { authMode = mode; };
+export const getAuthMode = () => authMode;
+export const isResidentMode = () => authMode === 'resident';
+
 export const setAccessToken = (token) => { accessToken = token; };
 export const getAccessToken = () => accessToken;
 export const setSessionExpiredHandler = (fn) => { onSessionExpired = fn; };
@@ -21,8 +35,9 @@ api.interceptors.request.use((config) => {
 
 export function refreshSession() {
   if (!refreshPromise) {
+    const url = isResidentMode() ? '/api/resident/auth/refresh' : '/api/auth/refresh';
     refreshPromise = axios
-      .post('/api/auth/refresh', null, { withCredentials: true })
+      .post(url, null, { withCredentials: true })
       .then((res) => { accessToken = res.data.accessToken; return res.data; })
       .finally(() => { refreshPromise = null; });
   }
@@ -34,7 +49,8 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config;
     const status = error.response?.status;
-    const isAuthCall = original?.url?.startsWith('/auth/');
+    // A failed refresh must not trigger another refresh, on either portal.
+    const isAuthCall = original?.url?.startsWith('/auth/') || original?.url?.startsWith('/resident/auth/');
     if (status === 401 && original && !original._retried && !isAuthCall) {
       original._retried = true;
       try {

@@ -83,6 +83,27 @@ public class OnlinePaymentService {
         return createOrder(invoice, amount, user.userId(), "STAFF", null);
     }
 
+    /**
+     * Checkout started by a signed-in resident.
+     *
+     * <p>Deliberately does not use {@code invoiceService.getAccessible}: that resolves scope through
+     * {@code HostelAccessService}, which calls {@code CurrentUser.get()} and would throw for a resident.
+     * The invoice is loaded directly and matched against the principal instead.
+     */
+    public OrderDto createOrderForResident(Long invoiceId, BigDecimal amount) {
+        Invoice invoice = invoiceForResident(invoiceId);
+        return createOrder(invoice, amount, null, "RESIDENT", null);
+    }
+
+    /** The resident's own invoice, or "not found" — never another resident's, never another owner's. */
+    private Invoice invoiceForResident(Long invoiceId) {
+        var me = com.hostelmanagement.security.CurrentResident.get();
+        return invoiceRepository.findById(invoiceId)
+                .filter(i -> me.residentId().equals(i.getResidentId()))
+                .filter(i -> me.ownerId().equals(i.getOwnerId()))
+                .orElseThrow(() -> ApiException.notFound("Invoice"));
+    }
+
     /** Resident checkout through a valid pay link. The link, not the request, decides which invoice is paid. */
     public OrderDto createOrderForLink(PaymentLink link, BigDecimal amount) {
         Invoice invoice = invoiceRepository.findById(link.getInvoiceId()).orElseThrow(() -> ApiException.notFound("Invoice"));
@@ -231,6 +252,31 @@ public class OnlinePaymentService {
         PaymentAttempt a = attempts.findByProviderAndProviderOrderId(gateway.providerCode(), orderId)
                 .orElseThrow(() -> ApiException.notFound("Payment attempt"));
         return authorizeStaff(a);
+    }
+
+    public PaymentAttempt attemptForResident(Long attemptId) {
+        PaymentAttempt a = attempts.findById(attemptId).orElseThrow(() -> ApiException.notFound("Payment attempt"));
+        return requireOwnAttempt(a);
+    }
+
+    public PaymentAttempt attemptForResidentByOrder(String orderId) {
+        PaymentAttempt a = attempts.findByProviderAndProviderOrderId(gateway.providerCode(), orderId)
+                .orElseThrow(() -> ApiException.notFound("Payment attempt"));
+        return requireOwnAttempt(a);
+    }
+
+    public List<AttemptDto> attemptsForResidentInvoice(Long invoiceId) {
+        invoiceForResident(invoiceId);
+        return attempts.findByInvoiceIdOrderByIdDesc(invoiceId).stream().map(this::view).toList();
+    }
+
+    private PaymentAttempt requireOwnAttempt(PaymentAttempt a) {
+        var me = com.hostelmanagement.security.CurrentResident.get();
+        if (!me.residentId().equals(a.getResidentId()) || !me.ownerId().equals(a.getOwnerId())) {
+            // "Not found" rather than "forbidden", so attempt ids cannot be probed.
+            throw ApiException.notFound("Payment attempt");
+        }
+        return a;
     }
 
     public PaymentAttempt attemptForLink(PaymentLink link, Long attemptId) {

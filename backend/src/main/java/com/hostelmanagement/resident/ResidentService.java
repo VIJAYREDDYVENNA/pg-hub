@@ -49,6 +49,7 @@ public class ResidentService {
     private final OccupancyQueries occupancyQueries;
     private final FileStorageService fileStorage;
     private final AuditService auditService;
+    private final com.hostelmanagement.resident.portal.ResidentPortalAccessService portalAccess;
     private final NamedParameterJdbcTemplate jdbc;
     private final AppClock clock;
 
@@ -181,6 +182,9 @@ public class ResidentService {
             r.setHostelId(req.hostelId());
         }
         apply(r, req);
+        // The mobile is the resident portal's login key, so a change has to move portal access with it
+        // and end any session held on the old number.
+        portalAccess.onMobileChanged(r);
         auditService.log("RESIDENT_UPDATED", "RESIDENT", id, r.getFullName());
         return r;
     }

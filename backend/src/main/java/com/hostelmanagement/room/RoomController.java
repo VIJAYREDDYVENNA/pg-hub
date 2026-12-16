@@ -3,6 +3,7 @@ package com.hostelmanagement.room;
 import com.hostelmanagement.common.PageResponse;
 import com.hostelmanagement.occupancy.BuildingViewService;
 import com.hostelmanagement.occupancy.dto.OccupancyDtos.RoomView;
+import com.hostelmanagement.room.RoomService.BulkRoomRequest;
 import com.hostelmanagement.room.RoomService.RoomRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -62,6 +63,15 @@ public class RoomController {
     @PreAuthorize("hasAuthority('PERM_ROOM_MANAGE')")
     public RoomView create(@Valid @RequestBody RoomRequest req) {
         return viewService.roomDetails(roomService.create(req));
+    }
+
+    @Operation(summary = "Add several rooms to one floor at once. All or nothing: if any room is rejected, "
+            + "none is created")
+    @PostMapping("/bulk")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('PERM_ROOM_MANAGE')")
+    public List<RoomView> createBulk(@Valid @RequestBody BulkRoomRequest req) {
+        return roomService.createBulk(req).stream().map(viewService::roomDetails).toList();
     }
 
     @PutMapping("/{id}")

@@ -1,8 +1,20 @@
 /** Bootstrap form group bound to react-hook-form `register`, with server/client error display. */
-export default function FormField({ label, name, register, rules, errors, type = 'text', as, options, help, className = '', ...rest }) {
+export default function FormField({ label, name, register, rules, errors, type = 'text', as, options, help, className = '', onChange, ...rest }) {
   const error = errors?.[name]?.message;
   const id = `f-${name}`;
-  const common = { id, className: `${as === 'select' ? 'form-select' : 'form-control'} ${error ? 'is-invalid' : ''}`, ...register(name, rules), ...rest };
+  const registered = register(name, rules);
+  // A caller's own onChange runs after react-hook-form's, never instead of it, so reacting to a change
+  // (say, setting the bed count from the room type) cannot stop the field itself from updating.
+  const handleChange = onChange
+    ? (e) => { registered.onChange(e); onChange(e); }
+    : registered.onChange;
+  const common = {
+    id,
+    className: `${as === 'select' ? 'form-select' : 'form-control'} ${error ? 'is-invalid' : ''}`,
+    ...registered,
+    ...rest,
+    onChange: handleChange,
+  };
   return (
     <div className={`mb-3 ${className}`}>
       {label && <label htmlFor={id} className="form-label">{label}{rules?.required && <span className="text-danger ms-1" aria-hidden="true">*</span>}</label>}

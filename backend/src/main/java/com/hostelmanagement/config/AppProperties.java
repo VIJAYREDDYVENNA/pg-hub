@@ -19,7 +19,20 @@ public record AppProperties(
         @DefaultValue Payment payment,
         @DefaultValue Notifications notifications,
         @DefaultValue Mail mail,
-        @DefaultValue Reminders reminders) {
+        @DefaultValue Reminders reminders,
+        @DefaultValue ResidentPortal residentPortal) {
+
+    /**
+     * Resident app settings.
+     *
+     * <p>{@code devLogin} opens an endpoint that signs in as a chosen resident without a one-time code, so the
+     * app can be exercised before a WhatsApp authentication template exists. It still requires that a manager
+     * or owner has granted that resident access, so the real onboarding path is what gets tested; only the
+     * delivery of the code is skipped. It is off unless switched on, lists resident names and numbers, and
+     * {@link ProfileGuard} refuses to start the application if it is ever enabled under {@code prod}.
+     */
+    public record ResidentPortal(@DefaultValue("false") boolean devLogin) {
+    }
 
     /**
      * Automated rent reminders. Each owner must also switch them on in Settings. After the due date a reminder repeats every
@@ -53,7 +66,21 @@ public record AppProperties(
                            @DefaultValue("false") boolean refreshCookieSecure,
                            @DefaultValue("10") int loginRateLimitPerMinute,
                            /** Base64 of 32 random bytes; encrypts bank account numbers at rest. Optional in dev, required in prod to store them. */
-                           String dataKey) {
+                           String dataKey,
+                           /**
+                            * Peppers the HMAC of resident one-time codes. A 6-digit code has a 10^6 keyspace, so a
+                            * bare digest of it is reversible from a database dump; the pepper lives outside the
+                            * database. Falls back to the JWT secret when unset, which is safe but means rotating
+                            * one rotates the other.
+                            */
+                           String residentOtpPepper,
+                           @DefaultValue("30") int residentAccessTokenMinutes,
+                           @DefaultValue("30") int residentRefreshTokenDays) {
+
+        /** The configured OTP pepper, or the JWT secret when none is set. */
+        public String otpPepper() {
+            return residentOtpPepper == null || residentOtpPepper.isBlank() ? jwtSecret : residentOtpPepper;
+        }
     }
 
     public record Seed(@DefaultValue("false") boolean enabled) {

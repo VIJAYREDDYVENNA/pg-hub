@@ -13,6 +13,7 @@ import WhatsAppModeBanner from '../components/operations/WhatsAppModeBanner';
 import Icon from '../components/common/Icon';
 import NotificationPreferences from '../components/operations/NotificationPreferences';
 import PaymentMethodsCard from '../components/paymentmethods/PaymentMethodsCard';
+import DocumentChecklistCard from '../components/settings/DocumentChecklistCard';
 
 const int = (min, max, what) => ({
   required: `Enter ${what}`,
@@ -66,6 +67,12 @@ function SettingsForm() {
               <FormField className="col-md-6" label="Reminder before due date (days)" name="reminderDaysBefore" type="number" inputMode="numeric" min="0" max="30"
                 register={register} errors={errors} rules={int(0, 30, 'the number of days')}
                 help="When automatic payment-due reminders are created." />
+              <FormField className="col-md-6" label="Notice period (days)" name="noticePeriodDays" type="number" inputMode="numeric" min="0" max="180"
+                register={register} errors={errors} rules={int(0, 180, 'the notice period')}
+                help="Notice you expect before a resident leaves. Shorter notice is flagged for you to review, never refused." />
+              <FormField className="col-md-6" label="App access after checkout (days)" name="portalGraceDays" type="number" inputMode="numeric" min="0" max="730"
+                register={register} errors={errors} rules={int(0, 730, 'the number of days')}
+                help="How long a resident who has left can still open the app to download past bills and receipts. They cannot change anything." />
             </div>
             <div className="form-check mb-3">
               <input id="autoRemindersEnabled" type="checkbox" className="form-check-input" {...register('autoRemindersEnabled')} />
@@ -130,6 +137,7 @@ export default function SettingsPage() {
         <div className="col-lg-6"><SettingsForm /></div>
         <div className="col-lg-6"><WhatsAppCard /></div>
         <div className="col-lg-6"><PaymentMethodsCard /></div>
+        <div className="col-lg-6"><DocumentChecklistCard /></div>
         <div className="col-lg-6"><NotificationPreferences /></div>
         <div className="col-lg-6"><PlanUsageCard /></div>
       </div>

@@ -42,6 +42,17 @@ public class OwnerSettings {
     @Column(name = "currency_code", nullable = false, length = 3)
     private String currencyCode = "INR";
 
+    /**
+     * Notice a resident is expected to give before leaving. A shorter notice is flagged to whoever reviews
+     * the request, never refused — the owner decides case by case.
+     */
+    @Column(name = "notice_period_days", nullable = false)
+    private int noticePeriodDays = 30;
+
+    /** How long a checked-out resident keeps read-only portal access to their invoices and receipts. */
+    @Column(name = "portal_grace_days", nullable = false)
+    private int portalGraceDays = 90;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 

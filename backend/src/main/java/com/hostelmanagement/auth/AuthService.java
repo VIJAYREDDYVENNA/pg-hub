@@ -231,7 +231,12 @@ public class AuthService {
         return dummyHash;
     }
 
-    private static ApiException invalidCredentials() {
-        return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Incorrect email or password");
+    /**
+     * Worded without naming the kind of identifier, because one sign-in form now serves staff (who use
+     * an e-mail address) and residents (who use a mobile number), and both must fail identically.
+     */
+    static ApiException invalidCredentials() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS",
+                "Those sign-in details are not correct");
     }
 }

@@ -34,7 +34,7 @@ export default function SuperAdminLayout() {
   }, []);
 
   const onMenu = () => (window.matchMedia('(min-width: 992px)').matches ? setCollapsed((c) => !c) : setMenuOpen(true));
-  const signOut = async () => { await logout(); navigate('/super-admin/login', { replace: true }); };
+  const signOut = async () => { await logout(); navigate('/login', { replace: true }); };
 
   return (
     <div className={`hh-shell ${collapsed ? 'collapsed' : ''}`}>

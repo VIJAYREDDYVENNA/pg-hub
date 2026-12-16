@@ -7,10 +7,12 @@ import com.hostelmanagement.common.Money;
 import com.hostelmanagement.common.audit.AuditService;
 import com.hostelmanagement.floor.FloorService;
 import com.hostelmanagement.occupancy.OccupancyQueries;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -41,6 +43,9 @@ public class RoomService {
     private final AuditService auditService;
     private final com.hostelmanagement.subscription.SubscriptionLimitService limits;
 
+    /** A floor is laid out in one go, so a single modal can add a whole corridor of rooms. */
+    public static final int MAX_ROOMS_PER_BATCH = 50;
+
     public record RoomRequest(@NotNull Long floorId,
                               @NotBlank @Size(max = 20) String roomNumber,
                               @NotBlank @Size(max = 30) String roomType,
@@ -50,6 +55,29 @@ public class RoomService {
                               @Size(max = 500) String amenities,
                               @Pattern(regexp = "AVAILABLE|MAINTENANCE|INACTIVE") String status,
                               @Pattern(regexp = "TOP|BOTTOM|AUTO") String planRow) {
+    }
+
+    /** One room within a batch; the floor is named once for the whole batch. */
+    public record RoomSpec(@NotBlank @Size(max = 20) String roomNumber,
+                           @NotBlank @Size(max = 30) String roomType,
+                           @NotNull @Min(1) @Max(MAX_BEDS_PER_ROOM) Integer totalBeds,
+                           @NotNull @DecimalMin("0.00") BigDecimal monthlyRentPerBed,
+                           @NotNull @DecimalMin("0.00") BigDecimal securityDeposit,
+                           @Size(max = 500) String amenities,
+                           @Pattern(regexp = "AVAILABLE|MAINTENANCE|INACTIVE") String status,
+                           @Pattern(regexp = "TOP|BOTTOM|AUTO") String planRow) {
+
+        RoomRequest toRequest(Long floorId) {
+            return new RoomRequest(floorId, roomNumber, roomType, totalBeds, monthlyRentPerBed,
+                    securityDeposit, amenities, status, planRow);
+        }
+    }
+
+    public record BulkRoomRequest(@NotNull Long floorId,
+                                  @NotEmpty(message = "Add at least one room")
+                                  @Size(max = MAX_ROOMS_PER_BATCH,
+                                          message = "At most " + MAX_ROOMS_PER_BATCH + " rooms can be added at once")
+                                  @Valid List<RoomSpec> rooms) {
     }
 
     public Room getEntity(Long id) {
@@ -76,6 +104,50 @@ public class RoomService {
         addBeds(room.getId(), new ArrayList<>(), req.totalBeds());
         auditService.log("ROOM_CREATED", "ROOM", room.getId(), "Room " + room.getRoomNumber() + ", beds " + req.totalBeds());
         return room.getId();
+    }
+
+    /**
+     * Creates a whole floor's worth of rooms in one transaction: either every room in the batch is created or
+     * none is, so a plan-limit rejection half way through cannot leave a floor half built.
+     */
+    @Transactional
+    public List<Long> createBulk(BulkRoomRequest req) {
+        var ref = floorService.getRef(req.floorId());
+        Long hostelId = ref.building().getHostelId();
+
+        // Check the batch against itself first; the per-room create would otherwise report the clash only
+        // once it reached the second of two identically numbered rooms.
+        Set<String> seen = new HashSet<>();
+        for (RoomSpec spec : req.rooms()) {
+            String number = spec.roomNumber().trim();
+            if (!seen.add(number.toUpperCase(Locale.ROOT))) {
+                throw ApiException.badRequest("Room " + number + " is listed twice in this batch");
+            }
+            if (roomRepository.existsByFloorIdAndRoomNumberIgnoreCaseAndDeletedAtIsNull(req.floorId(), number)) {
+                throw ApiException.conflict("Room " + number + " already exists on this floor");
+            }
+        }
+        // One limit check for the whole batch, so the owner is told up front that the beds do not fit
+        // rather than after some rooms have already been created.
+        int totalBeds = req.rooms().stream().mapToInt(RoomSpec::totalBeds).sum();
+        limits.assertCanAddBeds(com.hostelmanagement.security.CurrentUser.get().ownerId(), hostelId, totalBeds);
+
+        int sortOrder = roomRepository.findByFloorIdAndDeletedAtIsNull(req.floorId()).stream()
+                .mapToInt(Room::getSortOrder).max().orElse(-1);
+        List<Long> created = new ArrayList<>();
+        for (RoomSpec spec : req.rooms()) {
+            Room room = new Room();
+            room.setHostelId(hostelId);
+            room.setFloorId(req.floorId());
+            apply(room, spec.toRequest(req.floorId()));
+            room.setSortOrder(++sortOrder);
+            roomRepository.save(room);
+            addBeds(room.getId(), new ArrayList<>(), spec.totalBeds());
+            created.add(room.getId());
+        }
+        auditService.log("ROOMS_CREATED", "FLOOR", req.floorId(),
+                created.size() + " rooms added, beds " + totalBeds);
+        return created;
     }
 
     @Transactional

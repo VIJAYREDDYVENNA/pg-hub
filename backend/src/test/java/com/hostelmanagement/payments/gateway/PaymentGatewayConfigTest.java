@@ -22,7 +22,7 @@ class PaymentGatewayConfigTest {
     private PaymentGatewayService select(String provider, String keyId, String secret, String webhook, String... profiles) {
         var razorpay = new AppProperties.Payment.Razorpay(keyId, secret, webhook, "https://api.razorpay.com/v1");
         var payment = new AppProperties.Payment(provider, "INR", new BigDecimal("100"), 7, razorpay);
-        AppProperties props = new AppProperties(null, null, null, null, null, null, null, null, payment, null, null, null);
+        AppProperties props = new AppProperties(null, null, null, null, null, null, null, null, payment, null, null, null, null);
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles(profiles);
         return config.paymentGatewayService(props, env, new ObjectMapper(), RestClient.builder());

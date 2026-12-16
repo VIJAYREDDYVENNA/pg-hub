@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import useApi from '../../hooks/useApi';
 import { adminApi } from '../../services/endpoints';
 import { errorMessage } from '../../services/apiClient';
@@ -9,7 +9,9 @@ import PageHeader from '../../components/common/PageHeader';
 import SummaryCard from '../../components/common/SummaryCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import FormField, { applyServerErrors } from '../../components/common/FormField';
+import HostelFormModal from '../../components/hostels/HostelFormModal';
 import { EmptyState, ErrorState, LoadingState } from '../../components/common/States';
 import { PASSWORD_RULE } from '../auth/ResetPasswordPage';
 import { date, dateTime, number } from '../../utils/format';
@@ -52,8 +54,54 @@ function ResetPasswordModal({ show, owner, onClose }) {
 export default function SaOwnerDetailPage() {
   const { ownerId } = useParams();
   const { data, loading, error, reload } = useApi(() => adminApi.owner(ownerId), [ownerId]);
+  const { notify } = useToast();
   const [change, setChange] = useState(null);
   const [resetting, setResetting] = useState(false);
+  // null = closed; { hostel } with hostel null for a new one. The full record is fetched before editing,
+  // because the summary rows in this page carry no address, map pin or photos.
+  const [hostelDialog, setHostelDialog] = useState(null);
+  const [openingHostel, setOpeningHostel] = useState(null);
+  const [deletingHostel, setDeletingHostel] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Arriving straight from "create owner" opens the hostel form, so setting an account up is one flow.
+  useEffect(() => {
+    if (searchParams.get('newHostel') !== '1') return;
+    setHostelDialog({ hostel: null });
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  // The super admin has no ownerId of its own, so hostel writes go through the platform endpoints that
+  // name the owner explicitly.
+  const hostelApiForOwner = useMemo(() => ({
+    create: (body) => adminApi.createHostel(ownerId, body),
+    update: (id, body) => adminApi.updateHostel(id, body),
+    addImage: (id, file) => adminApi.addHostelImage(id, file),
+    removeImage: (id, imageId) => adminApi.removeHostelImage(id, imageId),
+  }), [ownerId]);
+
+  const openHostel = async (id) => {
+    setOpeningHostel(id);
+    try {
+      setHostelDialog({ hostel: await adminApi.hostel(id) });
+    } catch (e) {
+      notify(errorMessage(e, 'Could not open that hostel.'), 'danger');
+    } finally {
+      setOpeningHostel(null);
+    }
+  };
+
+  const removeHostel = async () => {
+    try {
+      await adminApi.removeHostel(deletingHostel.id);
+      notify(`${deletingHostel.name} removed.`);
+      setDeletingHostel(null);
+      reload();
+    } catch (e) {
+      notify(errorMessage(e), 'danger');
+      setDeletingHostel(null);
+    }
+  };
 
   const crumbs = saCrumbs({ label: 'Owners', to: '/super-admin/owners' }, { label: data?.owner?.businessName || 'Owner' });
   if (error) return <><PageHeader title="Owner" icon="bi-person" breadcrumb={crumbs} /><ErrorState error={error} onRetry={reload} /></>;
@@ -108,14 +156,31 @@ export default function SaOwnerDetailPage() {
       <SubscriptionCard ownerId={o.id} />
 
       <section className="hh-card mb-3" aria-labelledby="owner-hostels">
-        <div className="hh-card-header"><h2 className="hh-card-title" id="owner-hostels"><Icon className="bi bi-houses me-2 text-primary-hh" />Hostels ({hostels.length})</h2></div>
-        {hostels.length === 0 ? <EmptyState icon="bi-houses" title="No hostels yet" message="The owner has not created any hostels." /> : (
+        <div className="hh-card-header">
+          <h2 className="hh-card-title" id="owner-hostels"><Icon className="bi bi-houses me-2 text-primary-hh" />Hostels ({hostels.length})</h2>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => setHostelDialog({ hostel: null })}>
+            <Icon className="bi bi-plus-lg me-1" />Add hostel
+          </button>
+        </div>
+        {hostels.length === 0 ? (
+          <EmptyState icon="bi-houses" title="No hostels yet"
+            message="Set this owner up with their first hostel so the account is ready to use."
+            action={<button type="button" className="btn btn-primary" onClick={() => setHostelDialog({ hostel: null })}>Add hostel</button>} />
+        ) : (
           <div className="table-responsive"><table className="table align-middle mb-0">
-            <thead><tr><th>Hostel</th><th>City</th><th className="text-center">Rooms</th><th className="text-center">Beds</th><th className="text-center">Residents</th><th className="text-center">Managers</th><th>Status</th></tr></thead>
+            <thead><tr><th>Hostel</th><th>City</th><th className="text-center">Rooms</th><th className="text-center">Beds</th><th className="text-center">Residents</th><th className="text-center">Managers</th><th>Status</th><th className="text-end">Actions</th></tr></thead>
             <tbody>{hostels.map((h) => (
               <tr key={h.id}><td className="fw-medium">{h.name}</td><td>{h.city}, {h.state}</td><td className="text-center">{h.rooms}</td>
                 <td className="text-center">{h.beds}</td><td className="text-center">{h.residents}</td><td className="text-center">{h.managers}</td>
-                <td><StatusBadge map={HOSTEL_STATUS} value={h.status} /></td></tr>
+                <td><StatusBadge map={HOSTEL_STATUS} value={h.status} /></td>
+                <td className="text-end text-nowrap">
+                  <button type="button" className="hh-row-action edit" title="Edit hostel" aria-label={`Edit ${h.name}`}
+                    disabled={openingHostel === h.id} onClick={() => openHostel(h.id)}>
+                    {openingHostel === h.id ? <span className="spinner-border spinner-border-sm" /> : <Icon className="bi bi-pencil-square" />}
+                  </button>
+                  <button type="button" className="hh-row-action delete" title="Remove hostel" aria-label={`Remove ${h.name}`}
+                    onClick={() => setDeletingHostel(h)}><Icon className="bi bi-trash3" /></button>
+                </td></tr>
             ))}</tbody>
           </table></div>
         )}
@@ -149,6 +214,14 @@ export default function SaOwnerDetailPage() {
 
       <OwnerStatusDialog change={change} onClose={() => setChange(null)} onDone={() => { setChange(null); reload(); }} />
       <ResetPasswordModal show={resetting} owner={o} onClose={() => setResetting(false)} />
+      <HostelFormModal show={!!hostelDialog} hostel={hostelDialog?.hostel || null}
+        api={hostelApiForOwner} canPickManager managers={managers.filter((m) => m.enabled !== false)}
+        onClose={() => setHostelDialog(null)}
+        onSaved={() => { setHostelDialog(null); reload(); }} />
+      <ConfirmDialog show={!!deletingHostel} variant="danger" confirmLabel="Remove"
+        title={deletingHostel && `Remove ${deletingHostel.name}`}
+        message={deletingHostel && `Remove ${deletingHostel.name} from ${o.businessName}? Its buildings, rooms and beds go with it. This is blocked while residents are still checked in.`}
+        onConfirm={removeHostel} onClose={() => setDeletingHostel(null)} />
     </>
   );
 }

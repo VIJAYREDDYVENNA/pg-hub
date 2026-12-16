@@ -6,8 +6,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { dateTime, label } from '../../utils/format';
 import Icon from '../common/Icon';
+import DocumentRequestsPanel from './DocumentRequestsPanel';
 
-const CATEGORIES = [
+export const CATEGORIES = [
   { value: 'ID_PROOF', label: 'ID proof' },
   { value: 'ADDRESS_PROOF', label: 'Address proof' },
   { value: 'AGREEMENT', label: 'Rental agreement' },
@@ -48,6 +49,9 @@ export default function DocumentsTab({ resident, onChanged }) {
   };
 
   return (
+    <>
+    <DocumentRequestsPanel resident={resident} categories={CATEGORIES} onChanged={onChanged} />
+
     <section className="hh-card mb-3">
       <h2 className="hh-card-title mb-3"><Icon className="bi bi-folder2-open me-2 text-primary-hh" />Documents</h2>
       {can('RESIDENT_MANAGE') && (
@@ -84,5 +88,6 @@ export default function DocumentsTab({ resident, onChanged }) {
         </div>
       )}
     </section>
+    </>
   );
 }

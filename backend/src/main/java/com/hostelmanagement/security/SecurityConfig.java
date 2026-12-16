@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -45,17 +47,35 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(jsonAuthHandlers).accessDeniedHandler(jsonAuthHandlers))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
+                        .requestMatchers("/api/auth/sign-in", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
                                 "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                         .requestMatchers("/api/whatsapp/webhook").permitAll()
                         // Resident pay links (capability-token URL) and gateway webhooks (signature-verified)
                         .requestMatchers("/api/public/pay/**", "/api/payments/webhook/*").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
-                        .access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(
+                        .access((authentication, context) -> new AuthorizationDecision(
                                 !environment.acceptsProfiles(org.springframework.core.env.Profiles.of("prod"))))
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/error").permitAll()
-                        .anyRequest().authenticated())
+                        // Resident portal. Order matters: the sign-in endpoints are public, the rest of the
+                        // portal is resident-only, and the final rule then shuts residents out of everything
+                        // else. Matching is first-wins, so these must precede anyRequest().
+                        .requestMatchers("/api/resident/auth/**").permitAll()
+                        .requestMatchers("/api/resident/**").hasRole("RESIDENT")
+                        // Staff endpoints are authenticated AND not a resident. Gating on the absence of
+                        // ROLE_RESIDENT here, rather than trusting every controller to carry a @PreAuthorize,
+                        // is what makes the boundary hold: several endpoints (/api/auth/me, /api/notifications,
+                        // /api/files/{id}) are otherwise reachable on authentication alone.
+                        .anyRequest().access((authentication, context) -> {
+                            var current = authentication.get();
+                            // An anonymous token reports isAuthenticated() == true, so it has to be
+                            // excluded explicitly or this rule would open every staff endpoint.
+                            boolean signedIn = current != null && current.isAuthenticated()
+                                    && !(current instanceof AnonymousAuthenticationToken);
+                            boolean resident = signedIn && current.getAuthorities().stream()
+                                    .anyMatch(a -> "ROLE_RESIDENT".equals(a.getAuthority()));
+                            return new AuthorizationDecision(signedIn && !resident);
+                        }))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

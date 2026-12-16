@@ -135,11 +135,11 @@ public class DevDataSeeder implements ApplicationRunner {
     private void seedOwnerOne(User owner) {
         LocalDate today = clock.today();
         Long sunrise = hostel("Sunrise Boys Hostel", HostelType.BOYS, "12, 5th Cross, Koramangala 4th Block",
-                "Bengaluru", "Karnataka", "560034", "8041234567");
+                "Bengaluru", "Karnataka", "560034", "8041234567", "12.9352000", "77.6245000");
         Long lotus = hostel("Lotus Girls Hostel", HostelType.GIRLS, "Plot 44, Model Colony, Shivajinagar",
-                "Pune", "Maharashtra", "411016", "2025671234");
+                "Pune", "Maharashtra", "411016", "2025671234", "18.5236000", "73.8389000");
         Long nest = hostel("Urban Nest Co-Living", HostelType.CO_LIVING, "8-2-293, Road No. 12, Banjara Hills",
-                "Hyderabad", "Telangana", "500034", "4023456789");
+                "Hyderabad", "Telangana", "500034", "4023456789", "17.4156000", "78.4347000");
 
         // Sunrise: Block A (Ground + 4 floors, 4 rooms x 4 beds) and Block B (3 floors, 3 triple rooms)
         Long blockA = building(sunrise, "Block A", "Main block with 4-sharing rooms", 5);
@@ -252,7 +252,7 @@ public class DevDataSeeder implements ApplicationRunner {
 
     private void seedOwnerTwo() {
         Long gv = hostel("Green Valley PG", HostelType.CO_LIVING, "21, Gandhi Road, T. Nagar", "Chennai",
-                "Tamil Nadu", "600017", "4428153000");
+                "Tamil Nadu", "600017", "4428153000", "13.0418000", "80.2341000");
         Long b = building(gv, "Main Block", null, 2);
         for (var f : floorService.list(b)) {
             for (int i = 1; i <= 3; i++) {
@@ -432,9 +432,11 @@ public class DevDataSeeder implements ApplicationRunner {
 
     // ------------------------------------------------------------------ structure helpers
 
-    private Long hostel(String name, HostelType type, String address, String city, String state, String pin, String phone) {
-        return hostelService.create(new HostelRequest(name, type, address, city, state, pin, phone,
-                null, null, "ACTIVE")).id();
+    /** Coordinates are approximate neighbourhood centres, good enough to show a pin on the dev map. */
+    private Long hostel(String name, HostelType type, String address, String city, String state, String pin,
+                        String phone, String latitude, String longitude) {
+        return hostelService.create(new HostelRequest(name, type, address, city, state, pin,
+                new BigDecimal(latitude), new BigDecimal(longitude), phone, null, null, "ACTIVE")).id();
     }
 
     private Long building(Long hostelId, String name, String description, int floors) {

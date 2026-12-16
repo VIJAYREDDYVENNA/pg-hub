@@ -34,6 +34,8 @@ import java.util.List;
 @PreAuthorize("hasAuthority('PERM_HOSTEL_VIEW')")
 public class HostelController {
 
+    private static final String MAX_IMAGES_TEXT = "3";
+
     private final HostelService service;
     private final BuildingViewService buildingViewService;
 
@@ -68,10 +70,24 @@ public class HostelController {
         service.delete(id);
     }
 
+    @Operation(summary = "Add a photo to the hostel gallery (at most " + MAX_IMAGES_TEXT + ")")
+    @PostMapping(value = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('PERM_HOSTEL_MANAGE')")
+    public HostelResponse addImage(@PathVariable Long id, @RequestPart("file") MultipartFile file) {
+        return service.addImage(id, file);
+    }
+
+    @DeleteMapping("/{id}/images/{imageId}")
+    @PreAuthorize("hasAuthority('PERM_HOSTEL_MANAGE')")
+    public HostelResponse removeImage(@PathVariable Long id, @PathVariable Long imageId) {
+        return service.removeImage(id, imageId);
+    }
+
+    /** Kept for callers written against the original single-image upload; adds to the gallery. */
     @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('PERM_HOSTEL_MANAGE')")
     public HostelResponse uploadImage(@PathVariable Long id, @RequestPart("file") MultipartFile file) {
-        return service.uploadImage(id, file);
+        return service.addImage(id, file);
     }
 
     @Operation(summary = "Buildings, floors and rooms of a hostel (property structure tree)")

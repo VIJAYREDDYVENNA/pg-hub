@@ -16,7 +16,7 @@ class MailConfigTest {
     private final MailConfig config = new MailConfig();
 
     private EmailService build(AppProperties.Mail mail, String... profiles) {
-        AppProperties props = new AppProperties(null, null, null, null, null, null, null, null, null, null, mail, null);
+        AppProperties props = new AppProperties(null, null, null, null, null, null, null, null, null, null, mail, null, null);
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles(profiles);
         return config.emailService(props, env);

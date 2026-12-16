@@ -52,8 +52,13 @@ public class MaintenanceRequest extends BaseEntity {
     @Column(name = "actual_cost", precision = 12, scale = 2)
     private BigDecimal actualCost;
 
+    /** The staff user who raised this. Null when a resident raised it from the portal. */
     @Column(name = "reported_by")
     private Long reportedBy;
+
+    /** The resident who raised this from the portal. Null when staff raised it; never both. */
+    @Column(name = "reported_by_resident_id")
+    private Long reportedByResidentId;
 
     @Column(name = "assigned_staff_id")
     private Long assignedStaffId;

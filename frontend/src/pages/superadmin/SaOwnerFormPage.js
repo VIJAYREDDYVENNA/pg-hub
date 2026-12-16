@@ -61,7 +61,8 @@ export default function SaOwnerFormPage() {
         saved = await adminApi.createOwner({ ...base, password: v.password, status: v.status, subscription: buildSubscriptionInput({ plan, form: subForm }) });
       }
       notify(editing ? 'Owner updated' : `Owner account created for ${saved.businessName}`);
-      navigate(`/super-admin/owners/${saved.id}`, { replace: true });
+      // A brand-new owner has nothing in it yet, so go straight on to adding their first hostel.
+      navigate(`/super-admin/owners/${saved.id}${editing ? '' : '?newHostel=1'}`, { replace: true });
     } catch (e) {
       // Server field errors for the nested subscription object map onto the flat sub_* form fields
       const mapped = (name, err) => setError(name.startsWith('subscription.') ? `sub_${name.slice('subscription.'.length)}` : name, err);
