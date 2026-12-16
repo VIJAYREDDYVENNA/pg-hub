@@ -13,9 +13,10 @@ springdoc:
     enabled: false
 
 server:
-  # Set FORWARD_HEADERS_STRATEGY=framework ONLY when a trusted reverse proxy terminates TLS and overwrites
-  # X-Forwarded-* headers; otherwise clients could spoof their IP and dodge rate limits.
-  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+  # Behind a reverse proxy every request arrives from the proxy, so without this all users would share one rate
+  # limit. "native" reads X-Forwarded-For only from a proxy on a private address, so a public client cannot spoof it.
+  # Avoid "framework": it believes the first address in the header, which the client can write.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:native}
 
 logging:
   level:
