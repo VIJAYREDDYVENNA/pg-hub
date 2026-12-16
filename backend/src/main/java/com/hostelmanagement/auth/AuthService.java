@@ -60,8 +60,9 @@ public class AuthService {
         }
         User user = found.get();
         if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "ACCOUNT_LOCKED",
-                    "Too many failed attempts. Your account is locked for a few minutes.");
+            // Answered like any other miss, or the lock would confirm that the address has an account
+            passwordEncoder.matches(password, dummyHash());
+            throw invalidCredentials();
         }
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
             user.setFailedLoginAttempts(user.getFailedLoginAttempts() + 1);

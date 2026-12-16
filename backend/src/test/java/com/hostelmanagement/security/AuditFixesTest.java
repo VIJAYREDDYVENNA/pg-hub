@@ -183,4 +183,17 @@ class AuditFixesTest extends PaymentIntegrationTestBase {
         }
         assertEquals(200, passwordSignIn(mobile, "10.46.0.1"));
     }
+
+    @Test
+    @DisplayName("B5: a locked staff account answers exactly like an unknown e-mail")
+    void lockedAccountIsNotRevealed() throws Exception {
+        String email = staffEmail();
+        for (int i = 0; i < 5; i++) {
+            signIn(email, "wrong-password");
+        }
+        var locked = body(signIn(email, PASSWORD));
+        var unknown = body(signIn("nobody-b5@test.dev", PASSWORD));
+        assertEquals(unknown.path("code").asText(), locked.path("code").asText());
+        assertEquals(unknown.path("message").asText(), locked.path("message").asText());
+    }
 }
