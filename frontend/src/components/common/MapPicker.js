@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   loadGoogleMaps, mapsEnabled, addressFromPlace, DEFAULT_CENTER, DEFAULT_ZOOM, PIN_ZOOM,
 } from '../../services/googleMaps';
+import OsmMap from './OsmMap';
 
 const num = (v) => {
   if (v === null || v === undefined || v === '') return null;
@@ -14,8 +15,8 @@ const num = (v) => {
  * reported back as { latitude, longitude } plus, when it came from a search result, the address fields that
  * Google knows about so the form can fill itself in.
  *
- * Degrades on purpose: with no API key configured (or if the SDK will not load) this renders plain latitude
- * and longitude inputs, so a hostel can always be saved with a location.
+ * With no Google API key configured (or if the SDK will not load) an OpenStreetMap map, which needs no key,
+ * is shown instead.
  *
  * @param readOnly show the pin without allowing it to move (the view screens)
  */
@@ -123,33 +124,12 @@ export default function MapPicker({
     map.panTo({ lat, lng });
   }, [lat, lng, hasPin]);
 
-  const setManual = (field, value) => {
-    const n = num(value);
-    changeRef.current?.({
-      latitude: field === 'latitude' ? n : lat,
-      longitude: field === 'longitude' ? n : lng,
-    });
-  };
-
   if (status === 'unavailable') {
     return (
       <div className={className}>
-        <div className="alert alert-light border py-2 small mb-2" role="status">
-          {error || 'Map search is not configured, so enter the coordinates directly.'}
-          {' '}You can copy them from Google Maps by right-clicking the location.
-        </div>
-        <div className="row g-2">
-          <div className="col-6">
-            <label className="form-label" htmlFor="map-lat">Latitude</label>
-            <input id="map-lat" type="number" step="0.0000001" min="-90" max="90" className="form-control" disabled={readOnly}
-              value={latitude ?? ''} onChange={(e) => setManual('latitude', e.target.value)} />
-          </div>
-          <div className="col-6">
-            <label className="form-label" htmlFor="map-lng">Longitude</label>
-            <input id="map-lng" type="number" step="0.0000001" min="-180" max="180" className="form-control" disabled={readOnly}
-              value={longitude ?? ''} onChange={(e) => setManual('longitude', e.target.value)} />
-          </div>
-        </div>
+        {error && <div className="alert alert-light border py-2 small mb-2" role="status">{error}</div>}
+        <OsmMap latitude={lat} longitude={lng} onChange={(value) => changeRef.current?.(value)}
+          readOnly={readOnly} height={height} />
       </div>
     );
   }
