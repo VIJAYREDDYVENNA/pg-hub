@@ -1,3 +1,4 @@
+import { fromPaise, toPaise } from '@hostelhub/shared/payments';
 import { label, money } from '../../utils/format';
 import { PAYMENT_METHODS } from '../../utils/status';
 
@@ -57,12 +58,7 @@ export const periodLabel = (start, end, fmt) => {
   return `${fmt(start)} – ${fmt(end)}`;
 };
 
-/** Money input values → integer paise for safe comparisons (display still uses API values). */
-export const toPaise = (v) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? Math.round(n * 100) : NaN;
-};
-export const fromPaise = (p) => (p / 100).toFixed(2);
+export { fromPaise, toPaise };
 
 const compact = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 });
 /** Short currency for chart axes (₹12K, ₹1.2L style compact notation). */

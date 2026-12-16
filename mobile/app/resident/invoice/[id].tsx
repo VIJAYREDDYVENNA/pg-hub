@@ -1,23 +1,27 @@
 import { ATTEMPT_STATUS, INVOICE_STATUS } from '@hostelhub/shared/status';
 import { useLocalSearchParams } from 'expo-router';
 import { api } from '../../../src/api';
+import { useAuth } from '../../../src/auth';
+import { PayPanel } from '../../../src/pay';
 import { date, dateTime, label, money } from '../../../src/format';
 import { useLoad } from '../../../src/hooks';
 import { Async, Badge, Card, Detail, Empty, Heading, Item, Screen } from '../../../src/ui';
 
 export default function Invoice() {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
+  const { user } = useAuth();
   const state = useLoad(async () => {
-    const [invoices, attempts] = await Promise.all([
+    const [invoices, attempts, gateway] = await Promise.all([
       api.residentPortalApi.invoices(), api.residentPortalApi.attempts(id),
+      api.residentPortalApi.paymentConfig().catch(() => null),
     ]);
-    return { invoice: invoices.find((i: any) => i.id === id) || null, attempts };
+    return { invoice: invoices.find((i: any) => i.id === id) || null, attempts, gateway };
   }, [id]);
 
   return (
     <Screen refreshing={state.refreshing} onRefresh={state.reload}>
       <Async state={state}>
-        {({ invoice, attempts }) => (!invoice ? <Empty title="This bill could not be found" /> : (
+        {({ invoice, attempts, gateway }) => (!invoice ? <Empty title="This bill could not be found" /> : (
           <>
             <Card>
               <Heading>{invoice.invoiceNumber}</Heading>
@@ -31,6 +35,10 @@ export default function Invoice() {
               <Detail label="Paid" value={money(invoice.amountPaid)} />
               <Detail label="Balance" value={money(invoice.balance)} />
             </Card>
+            {Number(invoice.balance) > 0 && !user?.readOnly && (
+              <PayPanel api={api.residentPortalApi.forInvoice(invoice.id)} balance={Number(invoice.balance)}
+                gateway={gateway} onChanged={state.reload} />
+            )}
             {attempts.length > 0 && <Heading>Online payment attempts</Heading>}
             {attempts.map((a: any) => (
               <Item key={a.id} title={money(a.amount)} subtitle={dateTime(a.createdAt)}

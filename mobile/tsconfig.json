@@ -3,10 +3,18 @@
   "compilerOptions": {
     "strict": true,
     "allowJs": true,
-    "types": ["jest"],
+    "types": [
+      "jest"
+    ],
     "paths": {
-      "@hostelhub/shared/*": ["../packages/shared/src/*"]
+      "@hostelhub/shared/*": [
+        "../packages/shared/src/*"
+      ]
     }
   },
-  "include": ["app", "src", "__tests__", "expo-env.d.ts"]
+  "include": [
+    "app",
+    "src",
+    "__tests__"
+  ]
 }

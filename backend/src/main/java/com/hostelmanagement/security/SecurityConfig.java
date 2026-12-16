@@ -51,7 +51,7 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                         .requestMatchers("/api/whatsapp/webhook").permitAll()
                         // Resident pay links (capability-token URL) and gateway webhooks (signature-verified)
-                        .requestMatchers("/api/public/pay/**", "/api/payments/webhook/*").permitAll()
+                        .requestMatchers("/api/public/pay/**", "/api/public/app-return/*", "/api/payments/webhook/*").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
                         .access((authentication, context) -> new AuthorizationDecision(
                                 !environment.acceptsProfiles(org.springframework.core.env.Profiles.of("prod"))))
@@ -95,6 +95,12 @@ public class SecurityConfig {
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // The checkout page posts here from the provider's own origin. It carries no credentials and
+        // changes nothing; see AppPaymentReturnController.
+        CorsConfiguration appReturn = new CorsConfiguration();
+        appReturn.setAllowedOriginPatterns(List.of("*"));
+        appReturn.setAllowedMethods(List.of("POST"));
+        source.registerCorsConfiguration("/api/public/app-return/*", appReturn);
         source.registerCorsConfiguration("/api/**", cfg);
         return source;
     }

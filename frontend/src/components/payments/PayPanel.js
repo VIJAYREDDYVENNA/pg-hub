@@ -1,3 +1,4 @@
+import { attemptResult, partialAmountError } from '@hostelhub/shared/payments';
 import { useRef, useState } from 'react';
 import { errorMessage } from '../../services/apiClient';
 import Icon from '../common/Icon';
@@ -95,20 +96,11 @@ export default function PayPanel({ api, balance, gateway, onPaid, onChanged, rec
 
   const chosenPaise = mode === 'FULL' ? balancePaise : toPaise(amount);
   let amountError = null;
-  if (mode === 'PARTIAL') {
-    if (!Number.isFinite(chosenPaise) || chosenPaise <= 0) amountError = 'Enter an amount';
-    else if (chosenPaise > balancePaise) amountError = `Cannot exceed the balance of ${money(balance)}`;
-    else if (chosenPaise < minPaise && chosenPaise < balancePaise) amountError = `Minimum partial payment is ${money(gateway?.minPartialAmount ?? 100)}`;
-    else if (String(amount).split('.')[1]?.length > 2) amountError = 'Use at most two decimal places';
-  }
+  if (mode === 'PARTIAL') amountError = partialAmountError(amount, balance, gateway?.minPartialAmount, money);
 
   const finish = (attempt) => {
     settledRef.current = true;
-    const status = attempt?.status;
-    if (status === 'SUCCEEDED') setResult({ kind: 'success', attempt });
-    else if (status === 'FAILED') setResult({ kind: 'failed', attempt, message: attempt.failureReason || 'The payment did not go through. No money was taken for this attempt.' });
-    else if (status === 'MISMATCH') setResult({ kind: 'error', attempt, message: 'The payment amount did not match this invoice, so it was not applied. Please contact the hostel.' });
-    else setResult({ kind: 'pending', attempt, message: 'Your payment was submitted but the bank has not confirmed it yet. It will be applied automatically once confirmed.' });
+    setResult(attemptResult(attempt));
     onChanged?.();
   };
 
