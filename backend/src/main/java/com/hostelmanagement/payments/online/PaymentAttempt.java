@@ -71,10 +71,11 @@ public class PaymentAttempt extends BaseEntity {
     @Column(name = "payment_id")
     private Long paymentId;
 
-    @Column(name = "initiated_by", nullable = false)
+    /** Null for a resident's own checkout. */
+    @Column(name = "initiated_by")
     private Long initiatedBy;
 
-    /** STAFF or LINK. */
+    /** STAFF, LINK or RESIDENT. */
     @Column(name = "initiated_via", nullable = false, length = 10)
     private String initiatedVia;
 

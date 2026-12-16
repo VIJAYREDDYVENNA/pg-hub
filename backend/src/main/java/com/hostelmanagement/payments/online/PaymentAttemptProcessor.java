@@ -140,7 +140,12 @@ public class PaymentAttemptProcessor {
                 + ", order " + attempt.getProviderOrderId() + (attempt.isSimulated() ? " [SIMULATED]" : "");
         Payment payment = paymentService.record(new PaymentCommand(attempt.getOwnerId(), attempt.getInitiatedBy(),
                 attempt.getResidentId(), attempt.getHostelId(), invoice.getAdmissionId(), amount, clock.today(),
-                "ONLINE", gp.providerPaymentId(), note, allocations, false, null));
+                "ONLINE", gp.providerPaymentId(), note, allocations, true, null));
+        payment.setSource(switch (attempt.getInitiatedVia()) {
+            case "RESIDENT" -> "RESIDENT";
+            case "LINK" -> "PAYMENT_LINK";
+            default -> "STAFF";
+        });
         attempt.setStatus(Status.SUCCEEDED);
         attempt.setProviderPaymentId(gp.providerPaymentId());
         attempt.setMethod(gp.method());

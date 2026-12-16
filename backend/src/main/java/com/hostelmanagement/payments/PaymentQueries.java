@@ -54,7 +54,8 @@ public class PaymentQueries {
             """.formatted(EFFECTIVE_STATUS);
 
     private static final String PAYMENT_SELECT = """
-            SELECT p.*, h.name hostel_name, res.full_name, res.mobile, u.full_name recorded_by_name,
+            SELECT p.*, h.name hostel_name, res.full_name, res.mobile,
+                   COALESCE(u.full_name, 'Resident (online)') recorded_by_name,
                    (SELECT r.room_number FROM bed_allocations ba JOIN beds b ON b.id = ba.bed_id
                       JOIN rooms r ON r.id = b.room_id WHERE ba.admission_id = p.admission_id
                       ORDER BY ba.end_date IS NULL DESC, ba.start_date DESC LIMIT 1) room_number,
@@ -62,7 +63,7 @@ public class PaymentQueries {
                       WHERE ba.admission_id = p.admission_id
                       ORDER BY ba.end_date IS NULL DESC, ba.start_date DESC LIMIT 1) bed_label
             FROM payments p JOIN hostels h ON h.id = p.hostel_id JOIN residents res ON res.id = p.resident_id
-            JOIN users u ON u.id = p.recorded_by
+            LEFT JOIN users u ON u.id = p.recorded_by
             """;
 
     private final NamedParameterJdbcTemplate jdbc;

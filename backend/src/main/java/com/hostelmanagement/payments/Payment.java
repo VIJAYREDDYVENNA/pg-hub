@@ -60,8 +60,13 @@ public class Payment extends BaseEntity {
     @Column(length = 500)
     private String notes;
 
-    @Column(name = "recorded_by", nullable = false)
+    /** Null when a resident paid through the gateway: there is no staff user. */
+    @Column(name = "recorded_by")
     private Long recordedBy;
+
+    /** STAFF, RESIDENT or PAYMENT_LINK: who started the payment. */
+    @Column(nullable = false, length = 20)
+    private String source = "STAFF";
 
     @Column(name = "reversed_at")
     private Instant reversedAt;
