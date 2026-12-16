@@ -119,6 +119,7 @@ export default function ResidentFormPage() {
           <h2 className="h5 fw-bold mt-2">{created.fullName} is registered</h2>
           <p className="text-muted-hh">They are not in a bed yet. Admit them now, or open the profile to upload documents first.</p>
           <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
+            {can('RESIDENT_MANAGE') && <Link to={`/residents/${created.id}?tab=stay&admit=1`} className="btn btn-primary"><Icon className="bi bi-door-open me-1" />Admit now</Link>}
             <Link to={`/residents/${created.id}`} className="btn btn-light"><Icon className="bi bi-person-vcard me-1" />Go to profile</Link>
             <button type="button" className="btn btn-light" onClick={() => { setCreated(null); reset(emptyForm(getValues('hostelId'))); }}>
               <Icon className="bi bi-plus-lg me-1" />Add another</button>

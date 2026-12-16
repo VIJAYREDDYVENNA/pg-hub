@@ -38,7 +38,7 @@ function AllocationTable({ allocations }) {
 }
 
 /** Current admission (with actions) and admission history. */
-export default function StayTab({ profile, onChanged }) {
+export default function StayTab({ profile, onChanged, onAdmit }) {
   const { can } = useAuth();
   const [editing, setEditing] = useState(null);
   const [transferring, setTransferring] = useState(null);
@@ -89,8 +89,14 @@ export default function StayTab({ profile, onChanged }) {
             {a.notes && <><dt>Notes</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{a.notes}</dd></>}
           </dl>
         ) : (
-          <EmptyState icon="bi-door-closed" title="Not staying in a bed right now"
-            />
+          <>
+            <EmptyState icon="bi-door-closed" title="Not staying in a bed right now" />
+            {canManage && onAdmit && (
+              <div className="text-center no-print">
+                <button type="button" className="btn btn-primary" onClick={onAdmit}><Icon className="bi bi-door-open me-1" />Admit to a bed</button>
+              </div>
+            )}
+          </>
         )}
         {a && (
           <>

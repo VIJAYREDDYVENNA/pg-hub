@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from '../../components/common/States';
 import { RESIDENT_STATUS, ResidentAvatar, GENDERS, ID_TYPES } from '../../components/residents/ResidentBits';
 import StayTab from '../../components/residents/StayTab';
 import PaymentsTab from '../../components/residents/PaymentsTab';
+import AdmitModal from '../../components/residents/AdmitModal';
 import MessagesTab from '../../components/residents/MessagesTab';
 import DocumentsTab from '../../components/residents/DocumentsTab';
 import { useAuth } from '../../context/AuthContext';
@@ -120,6 +121,7 @@ export default function ResidentProfilePage() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [consentBusy, setConsentBusy] = useState(false);
   const [consentAsk, setConsentAsk] = useState(null);
+  const [admitting, setAdmitting] = useState(false);
   const photoRef = useRef(null);
   const canManage = can('RESIDENT_MANAGE');
   const tabs = TABS.filter((t) => !t.perm || can(t.perm));
@@ -156,6 +158,17 @@ export default function ResidentProfilePage() {
       setConsentAsk(null);
       load(true);
     } catch (ex) { notify(errorMessage(ex), 'danger'); } finally { setConsentBusy(false); }
+  };
+
+  // "Admit them now" after registering links here with ?admit=1
+  const admitLink = params.get('admit') === '1' && canManage && p && !p.currentAdmission;
+  const closeAdmit = () => {
+    setAdmitting(false);
+    if (params.get('admit')) {
+      const next = new URLSearchParams(params);
+      next.delete('admit');
+      setParams(next, { replace: true });
+    }
   };
 
   if (loading && !p) return <LoadingState label="Loading resident…" />;
@@ -204,6 +217,7 @@ export default function ResidentProfilePage() {
           </div>
           <div className="d-flex flex-wrap gap-2 no-print">
             <ContactButtons mobile={p.mobile} text={`Hi ${p.fullName}, `} size="" />
+            {canManage && !a && <button type="button" className="btn btn-primary" onClick={() => setAdmitting(true)}><Icon className="bi bi-door-open me-1" />Admit</button>}
             {can('PAYMENT_COLLECT') && a && <Link to={`/payments/collect?residentId=${p.id}`} className="btn btn-soft"><Icon className="bi bi-cash-coin me-1" />Collect</Link>}
             {canManage && <Link to={`/residents/${p.id}/edit`} className="btn btn-light"><Icon className="bi bi-pencil me-1" />Edit</Link>}
             <button type="button" className="btn btn-light" onClick={() => window.print()}><Icon className="bi bi-printer me-1" />Print admission record</button>
@@ -233,7 +247,7 @@ export default function ResidentProfilePage() {
         <Overview p={p} canManage={canManage} consentBusy={consentBusy} onConsent={(v) => setConsentAsk(v)} />
       </div>
       <div className={tab === 'stay' ? 'mt-0' : 'd-none d-print-block mt-3'}>
-        <StayTab profile={p} onChanged={() => load(true)} />
+        <StayTab profile={p} onChanged={() => load(true)} onAdmit={() => setAdmitting(true)} />
       </div>
       <div className="no-print">
         {tab === 'payments' && <PaymentsTab residentId={p.id} />}
@@ -242,6 +256,10 @@ export default function ResidentProfilePage() {
       </div>
 
       <div className="d-none d-print-block small text-muted-hh mt-4">Printed on {dateTime(new Date())}</div>
+
+      {(admitting || admitLink) && (
+        <AdmitModal resident={p} onClose={closeAdmit} onDone={() => { closeAdmit(); load(true); }} />
+      )}
 
       <ConfirmDialog show={consentAsk !== null} title={consentAsk ? 'Record WhatsApp consent' : 'Opt out of WhatsApp'}
         confirmLabel={consentAsk ? 'Resident agrees' : 'Opt out'} variant={consentAsk ? 'primary' : 'danger'}

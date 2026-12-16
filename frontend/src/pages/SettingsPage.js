@@ -110,7 +110,7 @@ function WhatsAppCard() {
         <summary className="fw-semibold mb-2">How to connect the WhatsApp Cloud API</summary>
         <ol className="ps-3 mb-2">
           <li>Create a Meta Business app with the WhatsApp product and add a phone number.</li>
-          <li>Create and get approval for message templates (e.g. <code>rent_reminder</code>) in WhatsApp Manager, then set their names under WhatsApp → Templates.</li>
+          <li>Create and get approval for message templates (e.g. <code>rent_reminder</code>) in WhatsApp Manager, then set <code>WHATSAPP_TEMPLATE_NAME</code> on the server (leave it empty to use each message type&apos;s own template).</li>
           <li>Set these environment variables on the backend server and restart it:
             <ul className="mt-1">
               <li><code>WHATSAPP_MODE=META</code></li>
