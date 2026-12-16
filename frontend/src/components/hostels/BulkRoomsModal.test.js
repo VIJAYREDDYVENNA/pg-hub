@@ -1,5 +1,5 @@
 import {
-  nextRoomNumber, buildRooms, typeForBeds, suggestStartNumber, pricingFromRooms,
+  nextRoomNumber, buildRooms, suggestStartNumber, pricingFromRooms,
 } from './BulkRoomsModal';
 
 describe('nextRoomNumber', () => {
@@ -119,13 +119,5 @@ describe('pricingFromRooms', () => {
   test('a missing price stays empty rather than becoming a stray zero', () => {
     const { byType } = pricingFromRooms([{ roomType: 'Deluxe', totalBeds: 4, monthlyRentPerBed: null }]);
     expect(byType.deluxe.monthlyRentPerBed).toBe('');
-  });
-});
-
-describe('typeForBeds', () => {
-  test('names the sharing from the bed count', () => {
-    expect(typeForBeds(1)).toBe('Single');
-    expect(typeForBeds(4)).toBe('Four sharing');
-    expect(typeForBeds(9)).toBe('Dormitory');
   });
 });

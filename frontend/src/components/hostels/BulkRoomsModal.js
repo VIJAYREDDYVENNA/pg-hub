@@ -3,6 +3,7 @@ import Modal from '../common/Modal';
 import { roomApi } from '../../services/endpoints';
 import { errorMessage } from '../../services/apiClient';
 import { useToast } from '../../context/ToastContext';
+import { bedsForRoomType, roomTypeOptions, DEFAULT_ROOM_TYPE } from './roomTypes';
 
 export const MAX_ROOMS_PER_BATCH = 50;
 
@@ -96,24 +97,19 @@ export function pricingFromRooms(existingRooms) {
   return { byType, commonType };
 }
 
-const SHARING = ['Single', 'Double', 'Triple', 'Four sharing', 'Five sharing', 'Six sharing'];
-
-/** The room type a bed count implies, so nobody has to choose one. */
-export const typeForBeds = (beds) => SHARING[beds - 1] || 'Dormitory';
-
 const DEFAULT_ROOMS = 4;
-const DEFAULT_BEDS = '2';
+const DEFAULT_ROOM = { type: DEFAULT_ROOM_TYPE, beds: String(bedsForRoomType(DEFAULT_ROOM_TYPE)) };
 
 /**
- * Adds a floor's rooms from just two things: how many rooms, and how many beds in each. Numbers carry on
- * from the floor, the type follows the bed count, and rent and deposit are copied from rooms already on
+ * Adds a floor's rooms from just two things: how many rooms, and each one's sharing. Numbers carry on
+ * from the floor, and rent and deposit are copied from rooms already on
  * the floor (0 on an empty floor; they are asked for when a resident is admitted). Any of these can be
  * changed later by editing the room. The backend creates them all together or not at all.
  */
 export default function BulkRoomsModal({ show, floorId, floorName, existingRooms, floorLevel, onClose, onSaved }) {
   const { notify } = useToast();
   const [count, setCount] = useState(String(DEFAULT_ROOMS));
-  const [beds, setBeds] = useState(Array(DEFAULT_ROOMS).fill(DEFAULT_BEDS));
+  const [plan, setPlan] = useState(Array(DEFAULT_ROOMS).fill(DEFAULT_ROOM));
   const [start, setStart] = useState('101');
   const [priceBook, setPriceBook] = useState({ byType: {}, commonType: null });
   const [formError, setFormError] = useState(null);
@@ -122,7 +118,7 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
   useEffect(() => {
     if (!show) return;
     setCount(String(DEFAULT_ROOMS));
-    setBeds(Array(DEFAULT_ROOMS).fill(DEFAULT_BEDS));
+    setPlan(Array(DEFAULT_ROOMS).fill(DEFAULT_ROOM));
     setStart(suggestStartNumber(existingRooms, floorLevel));
     setPriceBook(pricingFromRooms(existingRooms));
     setFormError(null);
@@ -135,13 +131,19 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
     setCount(value);
     const n = Math.min(parseInt(value, 10) || 0, MAX_ROOMS_PER_BATCH);
     // New rooms copy the last one; an emptied box keeps what was typed until a number is back.
-    if (n > 0) setBeds((list) => Array.from({ length: n }, (_, i) => list[i] ?? list[list.length - 1] ?? DEFAULT_BEDS));
+    if (n > 0) setPlan((list) => Array.from({ length: n }, (_, i) => list[i] ?? list[list.length - 1] ?? DEFAULT_ROOM));
   };
 
-  const setBedsAt = (index, value) => setBeds((list) => list.map((b, i) => (i === index ? value : b)));
+  const setRoom = (index, change) => setPlan((list) => list.map((r, i) => (i === index ? { ...r, ...change } : r)));
 
-  const numbers = buildRooms(beds.length, start, {}).map((r) => r.roomNumber);
-  const totalBeds = beds.reduce((sum, b) => sum + (parseInt(b, 10) || 0), 0);
+  // Picking a sharing sets the beds; types that do not imply a number keep what is there to be edited.
+  const setSharing = (index, type) => {
+    const implied = bedsForRoomType(type);
+    setRoom(index, implied ? { type, beds: String(implied) } : { type });
+  };
+
+  const numbers = buildRooms(plan.length, start, {}).map((r) => r.roomNumber);
+  const totalBeds = plan.reduce((sum, r) => sum + (parseInt(r.beds, 10) || 0), 0);
 
   const save = async (e) => {
     e?.preventDefault();
@@ -150,7 +152,7 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
       setFormError(`Enter between 1 and ${MAX_ROOMS_PER_BATCH} rooms.`);
       return;
     }
-    const bad = beds.findIndex((b) => !(Number(b) >= 1 && Number(b) <= 30 && Number.isInteger(Number(b))));
+    const bad = plan.findIndex(({ beds }) => !(Number(beds) >= 1 && Number(beds) <= 30 && Number.isInteger(Number(beds))));
     if (bad >= 0) {
       setFormError(`Room ${numbers[bad]}: beds must be 1 to 30.`);
       return;
@@ -160,14 +162,13 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
     try {
       const created = await roomApi.createBulk({
         floorId: Number(floorId),
-        rooms: beds.map((value, i) => {
-          const roomType = typeForBeds(Number(value));
+        rooms: plan.map(({ type: roomType, beds }, i) => {
           const known = priceBook.byType[roomType.toLowerCase()]
             || priceBook.byType[String(priceBook.commonType).toLowerCase()];
           return {
             roomNumber: numbers[i],
             roomType,
-            totalBeds: Number(value),
+            totalBeds: Number(beds),
             monthlyRentPerBed: known?.monthlyRentPerBed || '0',
             securityDeposit: known?.securityDeposit || '0',
             amenities: null,
@@ -175,7 +176,7 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
           };
         }),
       });
-      notify(`${beds.length} rooms added with ${totalBeds} beds.`);
+      notify(`${plan.length} rooms added with ${totalBeds} beds.`);
       onSaved?.(created);
     } catch (err) {
       const msg = errorMessage(err);
@@ -191,7 +192,7 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
       <button type="button" className="btn btn-light" onClick={onClose} disabled={busy}>Cancel</button>
       <button type="button" className="btn btn-primary" onClick={save} disabled={busy}>
         {busy && <span className="spinner-border spinner-border-sm me-2" />}
-        Add {beds.length} {beds.length === 1 ? 'room' : 'rooms'}
+        Add {plan.length} {plan.length === 1 ? 'room' : 'rooms'}
       </button>
     </>
   );
@@ -205,16 +206,25 @@ export default function BulkRoomsModal({ show, floorId, floorName, existingRooms
           className="form-control mb-3" value={count} onChange={(e) => changeCount(e.target.value)} />
 
         <div className="d-flex justify-content-between align-items-center mb-2">
-          <span className="fw-semibold">Beds in each room</span>
-          <span className="badge bg-light text-dark border">{beds.length} rooms · {totalBeds} beds</span>
+          <span className="fw-semibold">Sharing in each room</span>
+          <span className="badge bg-light text-dark border">{plan.length} rooms · {totalBeds} beds</span>
         </div>
         <div className="row g-2">
-          {beds.map((value, i) => (
+          {plan.map((room, i) => (
             // eslint-disable-next-line react/no-array-index-key
-            <div className="col-6 col-sm-4" key={i}>
-              <label className="form-label small mb-1" htmlFor={`bulk-beds-${i}`}>Room {numbers[i]}</label>
-              <input id={`bulk-beds-${i}`} type="number" min={1} max={30} inputMode="numeric"
-                className="form-control" value={value} onChange={(e) => setBedsAt(i, e.target.value)} />
+            <div className="col-12 col-sm-6" key={i}>
+              <label className="form-label small mb-1" htmlFor={`bulk-type-${i}`}>Room {numbers[i]}</label>
+              <div className="d-flex gap-1">
+                <select id={`bulk-type-${i}`} className="form-select" value={room.type}
+                  onChange={(e) => setSharing(i, e.target.value)}>
+                  {roomTypeOptions(room.type).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+                {!bedsForRoomType(room.type) && (
+                  <input type="number" min={1} max={30} inputMode="numeric" className="form-control"
+                    style={{ maxWidth: 80 }} aria-label={`Room ${numbers[i]} beds`} value={room.beds}
+                    onChange={(e) => setRoom(i, { beds: e.target.value })} />
+                )}
+              </div>
             </div>
           ))}
         </div>
