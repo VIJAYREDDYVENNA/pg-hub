@@ -1,3 +1,5 @@
+import { placeLine } from './format.js';
+
 /**
  * The free beds of a hostel, from its room list, grouped room by room for picking one.
  * Reserved, occupied and out-of-service beds are left out.
@@ -7,7 +9,7 @@ export function vacantRooms(rooms) {
     .map((room) => ({
       id: room.id,
       title: `Room ${room.roomNumber}`,
-      where: [room.buildingName, room.floorName].filter(Boolean).join(' · '),
+      where: placeLine(room.buildingName, room.floorName),
       roomType: room.roomType,
       deposit: Number(room.securityDeposit) || 0,
       beds: (room.beds || []).filter((b) => b.state === 'AVAILABLE')

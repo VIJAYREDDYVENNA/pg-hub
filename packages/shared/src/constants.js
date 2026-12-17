@@ -17,6 +17,14 @@ export const ID_TYPES = [
   { value: 'OTHER', label: 'Other' },
 ];
 
+export const BILLING_CYCLES = [
+  { value: 'MONTHLY', label: 'Monthly' },
+  { value: 'QUARTERLY', label: 'Quarterly' },
+  { value: 'HALF_YEARLY', label: 'Half-yearly' },
+  { value: 'YEARLY', label: 'Yearly' },
+  { value: 'CUSTOM', label: 'Every few months' },
+];
+
 export const COMPLAINT_CATEGORIES = ['Electrical', 'Plumbing', 'Furniture', 'Cleaning', 'Internet', 'Appliance', 'Other'];
 
 /**

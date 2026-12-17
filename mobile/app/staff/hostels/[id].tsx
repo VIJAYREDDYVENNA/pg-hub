@@ -2,7 +2,8 @@ import { ROOM_STATUS } from '@hostelhub/shared/status';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 import { api } from '../../../src/api';
-import { money } from '../../../src/format';
+import { useAuth } from '../../../src/auth';
+import { money, placeLine } from '../../../src/format';
 import { useLoad } from '../../../src/hooks';
 import { Guard } from '../../../src/staff';
 import { colors } from '../../../src/theme';
@@ -15,7 +16,9 @@ const roomStatus = Object.fromEntries(Object.entries(ROOM_STATUS).map(([k, v]: [
 
 export default function Rooms() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { can } = useAuth();
   const state = useLoad<any>(() => api.roomApi.list({ hostelId: Number(id), size: 200 }), [id]);
+  const canAllocate = (bed: any) => bed.state === 'AVAILABLE' && can('RESIDENT_MANAGE');
   return (
     <Guard permission="HOSTEL_VIEW">
       <Screen refreshing={state.refreshing} onRefresh={state.reload}>
@@ -25,15 +28,17 @@ export default function Rooms() {
               {page.content.map((room: any) => (
                 <Card key={room.id}>
                   <Heading>Room {room.roomNumber}</Heading>
-                  <Muted>{[room.buildingName, room.floorName, `${money(room.monthlyRentPerBed)} a bed`].filter(Boolean).join(' · ')}</Muted>
+                  <Muted>{placeLine(room.buildingName, room.floorName, `${money(room.monthlyRentPerBed)} a bed`)}</Muted>
                   <Badge value={room.status} map={roomStatus} />
                   {room.beds?.map((bed: any) => (
                     <View key={bed.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingVertical: 4 }}>
                       <Text style={{ color: colors.text }}>Bed {bed.label}</Text>
-                      <Text style={{ flex: 1, textAlign: 'right', color: bed.resident ? colors.primaryDeep : colors.muted }}
-                        onPress={bed.resident ? () => router.push(`/staff/residents/${bed.resident.residentId}`) : undefined}>
+                      <Text style={{ flex: 1, textAlign: 'right', color: bed.resident || canAllocate(bed) ? colors.primaryDeep : colors.muted }}
+                        onPress={bed.resident ? () => router.push(`/staff/residents/${bed.resident.residentId}`)
+                          : canAllocate(bed) ? () => router.push(`/staff/admit?bedId=${bed.id}&hostelId=${id}`) : undefined}>
                         {bed.resident?.name || (bed.reservation ? `Reserved: ${bed.reservation.guestName}`
-                          : bed.state === 'MAINTENANCE' ? 'Maintenance' : 'Vacant')}
+                          : bed.state === 'UNDER_MAINTENANCE' ? 'Maintenance'
+                            : canAllocate(bed) ? 'Vacant · Allocate' : 'Vacant')}
                       </Text>
                     </View>
                   ))}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BILLING_CYCLES } from '@hostelhub/shared/constants';
 import { MONEY_PATTERN } from '@hostelhub/shared/validation';
 import Modal from '../common/Modal';
 import Icon from '../common/Icon';
@@ -14,13 +15,6 @@ import { useToast } from '../../context/ToastContext';
 import { money, today } from '../../utils/format';
 
 const MONEY = MONEY_PATTERN.value;
-const CYCLES = [
-  { value: 'MONTHLY', label: 'Monthly' },
-  { value: 'QUARTERLY', label: 'Quarterly' },
-  { value: 'HALF_YEARLY', label: 'Half-yearly' },
-  { value: 'YEARLY', label: 'Yearly' },
-  { value: 'CUSTOM', label: 'Every few months' },
-];
 
 const METHODS = [
   { value: 'CASH', label: 'Cash' },
@@ -241,7 +235,7 @@ export default function AdmitModal({ show, resident, bed, onClose, onDone }) {
         <div className="col-6 col-md-3">
           <label className="form-label" htmlFor="ad-cycle">Billing cycle</label>
           <select id="ad-cycle" className="form-select" value={billingCycle} onChange={(e) => setCycle(e.target.value)}>
-            {CYCLES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            {BILLING_CYCLES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
         </div>
         {billingCycle === 'CUSTOM' && (

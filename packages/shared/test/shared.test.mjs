@@ -4,8 +4,10 @@ import { test } from 'node:test';
 import { createApi } from '../src/api/endpoints.js';
 import { errorMessage } from '../src/api/errors.js';
 import { attachSessionRefresh, checkSessionAlive, singleFlight } from '../src/api/session.js';
-import { createFormatters } from '../src/format.js';
+import { BILLING_CYCLES, OCCUPATIONS } from '../src/constants.js';
+import { createFormatters, placeLine } from '../src/format.js';
 import { can } from '../src/permissions.js';
+import { isGuardianSame } from '../src/residents.js';
 import { searchRooms } from '../src/vacancies.js';
 import { check, MONEY_PATTERN, PASSWORD_RULE, PHONE } from '../src/validation.js';
 
@@ -89,4 +91,20 @@ test('vacant rooms are searched by number, floor and type', () => {
   assert.deepEqual(found('ground triple'), [1]);
   assert.deepEqual(found('1st double'), [2]);
   assert.deepEqual(found('999'), []);
+});
+
+test('a place line says a repeated name once and skips blanks', () => {
+  assert.equal(placeLine('Harini', 'harini', '', null, '1st Floor'), 'Harini · 1st Floor');
+});
+
+test('the guardian is the emergency contact only when both details match', () => {
+  const contact = { emergencyContactName: 'Sita', emergencyContactPhone: '9876543210' };
+  assert.equal(isGuardianSame({ ...contact, guardianName: 'Sita', guardianPhone: '9876543210' }), true);
+  assert.equal(isGuardianSame({ ...contact, guardianName: 'Sita', guardianPhone: '' }), false);
+  assert.equal(isGuardianSame({}), false);
+});
+
+test('occupations and billing cycles are offered', () => {
+  assert.ok(OCCUPATIONS.includes('Student'));
+  assert.deepEqual(BILLING_CYCLES.map((c) => c.value), ['MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY', 'CUSTOM']);
 });

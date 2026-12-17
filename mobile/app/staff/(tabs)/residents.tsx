@@ -25,6 +25,9 @@ export default function Residents() {
       empty={<Empty icon="people-outline" title="No residents found" />}
       render={(r) => (
         <Item icon="person-outline" title={r.fullName} onPress={() => router.push(`/staff/residents/${r.id}`)}
+          right={can('RESIDENT_MANAGE') && !r.admissionDate && r.status !== 'CHECKED_OUT' && r.status !== 'INACTIVE'
+            ? <Button variant="link" title="Admit" onPress={() => router.push(`/staff/admit?residentId=${r.id}`)} />
+            : undefined}
           subtitle={[r.roomNumber ? `Room ${r.roomNumber} / ${r.bedLabel}` : 'No bed', r.hostelName,
             Number(r.outstandingAmount) > 0 && `${money(r.outstandingAmount)} due`].filter(Boolean).join(' · ')} />
       )} />

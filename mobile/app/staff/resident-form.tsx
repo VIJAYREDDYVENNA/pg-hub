@@ -6,10 +6,12 @@ import { useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { api } from '../../src/api';
 import { useAuth } from '../../src/auth';
+import { pickUpload, type Upload } from '../../src/files';
 import { isoToday, useSubmit } from '../../src/form';
 import { useLoad } from '../../src/hooks';
+import { OccupationField, SameAsEmergencyCheck, useSameAsEmergency } from '../../src/resident';
 import { Guard, HostelPicker, useHostels } from '../../src/staff';
-import { Body, Button, Card, Choice, DateField, Field, Heading, Loading, Muted, Note, notify, Screen } from '../../src/ui';
+import { Body, Button, Card, Choice, DateField, failed, Field, Heading, Loading, Muted, Note, notify, Screen } from '../../src/ui';
 
 const FIELDS = ['fullName', 'mobile', 'alternateMobile', 'email', 'dateOfBirth', 'gender', 'occupation', 'address',
   'emergencyContactName', 'emergencyContactPhone', 'guardianName', 'guardianPhone', 'guardianRelation',
@@ -24,6 +26,10 @@ export default function ResidentForm() {
   const [loaded, setLoaded] = useState(!id);
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const { busy, error, setError, run } = useSubmit();
+  const guardian = useSameAsEmergency(v, setV);
+  const shown = guardian.apply(v);
+  // An ID scan is held until the resident is saved, then uploaded.
+  const [scan, setScan] = useState<Upload | null>(null);
   const { can } = useAuth();
   const assigning = !id && can('RESIDENT_MANAGE');
   const [bedId, setBedId] = useState(0);
@@ -62,7 +68,7 @@ export default function ResidentForm() {
   }, [hostels.data]);
 
   const input = (name: string, label: string, extra: object = {}) => (
-    <Field label={label} value={v[name] || ''} error={errors[name]}
+    <Field label={label} value={shown[name] || ''} error={errors[name]}
       onChangeText={(text) => setV((current) => ({ ...current, [name]: text }))} {...extra} />
   );
 
@@ -73,7 +79,7 @@ export default function ResidentForm() {
       alternateMobile: check(v.alternateMobile, { pattern: OPT_PHONE }),
       email: check(v.email, { pattern: EMAIL }),
       emergencyContactPhone: check(v.emergencyContactPhone, { pattern: OPT_PHONE }),
-      guardianPhone: check(v.guardianPhone, { pattern: OPT_PHONE }),
+      guardianPhone: check(shown.guardianPhone, { pattern: OPT_PHONE }),
     };
     setErrors(found);
     if (Object.values(found).some(Boolean) || !hostelId) {
@@ -88,8 +94,15 @@ export default function ResidentForm() {
     }
     run(async () => {
       const body: any = { hostelId, whatsappOptIn: optIn };
-      FIELDS.forEach((f) => { body[f] = (v[f] || '').trim() || null; });
+      FIELDS.forEach((f) => { body[f] = (shown[f] || '').trim() || null; });
       const saved: any = id ? await api.residentApi.update(Number(id), body) : await api.residentApi.create(body);
+      if (scan) {
+        try {
+          await api.residentApi.uploadDocument(saved.id, scan, 'ID_PROOF');
+        } catch (e: any) {
+          notify('ID scan not uploaded', e?.response?.data?.message || 'Add it again by editing the resident.');
+        }
+      }
       if (assigning && bedId) {
         try {
           await api.admissionApi.admit({
@@ -139,16 +152,20 @@ export default function ResidentForm() {
             <DateField label="Date of birth" value={v.dateOfBirth || ''}
               onChange={(d) => setV((c) => ({ ...c, dateOfBirth: d }))} />
             <Choice label="Gender" options={GENDERS} value={v.gender || ''} onChange={(g) => setV((c) => ({ ...c, gender: g }))} />
-            {input('occupation', 'Occupation')}
+            <OccupationField value={v.occupation || ''} onChange={(o) => setV((c) => ({ ...c, occupation: o }))} />
             {input('address', 'Permanent address', { multiline: true })}
             {input('emergencyContactName', 'Emergency contact name')}
             {input('emergencyContactPhone', 'Emergency contact phone', { keyboardType: 'phone-pad' })}
-            {input('guardianName', 'Guardian name')}
-            {input('guardianPhone', 'Guardian phone', { keyboardType: 'phone-pad' })}
+            <SameAsEmergencyCheck same={guardian.same} toggle={guardian.toggle} />
+            {input('guardianName', 'Guardian name', { editable: !guardian.same })}
+            {input('guardianPhone', 'Guardian phone', { keyboardType: 'phone-pad', editable: !guardian.same })}
             {input('guardianRelation', 'Guardian relation')}
             <Choice label="ID document" options={ID_TYPES} value={v.idDocumentType || ''}
               onChange={(t) => setV((c) => ({ ...c, idDocumentType: t }))} />
             {input('idDocumentNumber', 'Document number', { autoCapitalize: 'characters' })}
+            <Button variant="outline" icon="attach-outline" title={scan ? 'Change ID scan' : 'Attach ID scan (PDF or photo)'}
+              onPress={() => pickUpload(true).then((file) => file && setScan(file)).catch(failed)} />
+            {!!scan && <Muted>{scan.name} will be uploaded when you save.</Muted>}
             {input('notes', 'Notes', { multiline: true })}
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <Switch value={optIn} onValueChange={setOptIn} accessibilityLabel="WhatsApp consent" />

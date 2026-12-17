@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { OCCUPATIONS } from '@hostelhub/shared/constants';
+import { isGuardianSame } from '@hostelhub/shared/residents';
 
 export { GENDERS, ID_TYPES, OCCUPATIONS } from '@hostelhub/shared/constants';
 import AuthImage from '../common/AuthImage';
@@ -91,7 +92,9 @@ export function useSameAsEmergency(watch, setValue) {
     if (looked.current) return;
     if (!name && !phone && !guardianName && !guardianPhone) return;
     looked.current = true;
-    setSame(!!(name || phone) && guardianName === name && guardianPhone === phone);
+    setSame(isGuardianSame({
+      emergencyContactName: name, emergencyContactPhone: phone, guardianName, guardianPhone,
+    }));
   }, [name, phone, guardianName, guardianPhone]);
 
   useEffect(() => {

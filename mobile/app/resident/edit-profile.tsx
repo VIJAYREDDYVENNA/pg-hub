@@ -1,10 +1,11 @@
 import { GENDERS } from '@hostelhub/shared/constants';
 import { check, EMAIL, OPT_PHONE } from '@hostelhub/shared/validation';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { api, errorMessage, fieldErrors } from '../../src/api';
 import { today } from '../../src/format';
 import { useLoad } from '../../src/hooks';
+import { OccupationField, SameAsEmergencyCheck, useSameAsEmergency } from '../../src/resident';
 import { Async, Button, Choice, DateField, Field, Note, notify, Screen } from '../../src/ui';
 
 type Key = 'email' | 'alternateMobile' | 'dateOfBirth' | 'gender' | 'occupation' | 'address'
@@ -29,11 +30,13 @@ function Form({ profile }: { profile: any }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (key: Key) => (v: string) => setValues((current) => ({ ...current, [key]: v }));
+  const guardian = useSameAsEmergency(values, setValues);
+  const shown = guardian.apply(values);
 
   const submit = async () => {
     const found: Partial<Record<Key, string>> = {};
     fields.forEach((f) => {
-      const message = check(values[f.key], { pattern: f.phone ? OPT_PHONE : f.key === 'email' ? EMAIL : undefined });
+      const message = check(shown[f.key], { pattern: f.phone ? OPT_PHONE : f.key === 'email' ? EMAIL : undefined });
       if (message) found[f.key] = message;
     });
     setErrors(found);
@@ -41,7 +44,7 @@ function Form({ profile }: { profile: any }) {
     setBusy(true);
     setError('');
     try {
-      await api.residentPortalApi.updateProfile({ ...values, dateOfBirth: values.dateOfBirth || null });
+      await api.residentPortalApi.updateProfile({ ...shown, dateOfBirth: shown.dateOfBirth || null });
       router.back();
       notify('Your details are saved.');
     } catch (e) {
@@ -57,12 +60,18 @@ function Form({ profile }: { profile: any }) {
       <DateField label="Date of birth" value={values.dateOfBirth} onChange={set('dateOfBirth')} minimum="1920-01-01"
         error={errors.dateOfBirth || (values.dateOfBirth >= today() ? 'Choose a date in the past' : null)} />
       <Choice label="Gender" options={GENDERS} value={values.gender} onChange={set('gender')} />
-      {fields.map((f) => (
-        <Field key={f.key} label={f.label} value={values[f.key]} onChangeText={set(f.key)} maxLength={f.max}
-          error={errors[f.key]} multiline={f.multiline}
-          keyboardType={f.phone ? 'phone-pad' : f.key === 'email' ? 'email-address' : 'default'}
-          autoCapitalize={f.key === 'email' ? 'none' : 'sentences'} />
-      ))}
+      {fields.map((f) => (f.key === 'occupation'
+        ? <OccupationField key={f.key} value={values.occupation} onChange={set('occupation')} error={errors.occupation} />
+        : (
+          <Fragment key={f.key}>
+            {f.key === 'guardianName' && <SameAsEmergencyCheck same={guardian.same} toggle={guardian.toggle} />}
+            <Field label={f.label} value={shown[f.key]} onChangeText={set(f.key)} maxLength={f.max}
+              error={errors[f.key]} multiline={f.multiline}
+              editable={!(guardian.same && (f.key === 'guardianName' || f.key === 'guardianPhone'))}
+              keyboardType={f.phone ? 'phone-pad' : f.key === 'email' ? 'email-address' : 'default'}
+              autoCapitalize={f.key === 'email' ? 'none' : 'sentences'} />
+          </Fragment>
+        )))}
       <Button title="Save details" loading={busy} onPress={submit} />
     </>
   );
