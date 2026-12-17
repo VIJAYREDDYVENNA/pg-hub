@@ -16,7 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { residentApi } from '../../services/endpoints';
 import { errorMessage } from '../../services/apiClient';
-import { date, dateTime, label, money } from '../../utils/format';
+import { date, dateTime, label, money, placeLine } from '../../utils/format';
 import Icon from '../../components/common/Icon';
 
 const optLabel = (list, v) => list.find((o) => o.value === v)?.label || label(v);
@@ -224,7 +224,7 @@ export default function ResidentProfilePage() {
                   : <span className="badge hh-badge hh-badge-secondary"><Icon className="bi bi-whatsapp me-1" />No WhatsApp consent</span>}
               </div>
               <div className="small text-muted-hh mt-1">
-                {bed ? <><Icon className="bi bi-geo-alt me-1" />{bed.hostelName} · {bed.buildingName} · Room {bed.roomNumber} · Bed {bed.bedLabel}</> : p.hostelName}
+                {bed ? <><Icon className="bi bi-geo-alt me-1" />{placeLine(bed.hostelName, bed.buildingName, `Room ${bed.roomNumber}`, `Bed ${bed.bedLabel}`)}</> : p.hostelName}
                 {p.mobile && <> · {p.mobile}</>}
               </div>
             </div>
@@ -276,7 +276,7 @@ export default function ResidentProfilePage() {
       <div className="d-none d-print-block small text-muted-hh mt-4">Printed on {dateTime(new Date())}</div>
 
       {(admitting || admitLink) && (
-        <AdmitModal resident={p} onClose={closeAdmit} onDone={() => { closeAdmit(); load(true); }} />
+        <AdmitModal show resident={p} onClose={closeAdmit} onDone={() => { closeAdmit(); load(true); }} />
       )}
 
       <ConfirmDialog show={consentAsk !== null} title={consentAsk ? 'Record WhatsApp consent' : 'Opt out of WhatsApp'}

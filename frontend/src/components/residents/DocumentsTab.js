@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { EmptyState } from '../common/States';
 import { residentApi } from '../../services/endpoints';
-import { errorMessage, openFile } from '../../services/apiClient';
+import { errorMessage, downloadFile } from '../../services/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { dateTime, label } from '../../utils/format';
 import Icon from '../common/Icon';
 import DocumentRequestsPanel from './DocumentRequestsPanel';
+import DocumentViewer from '../common/DocumentViewer';
 
 export const CATEGORIES = [
   { value: 'ID_PROOF', label: 'ID proof' },
@@ -26,6 +27,7 @@ export default function DocumentsTab({ resident, onChanged }) {
   const [category, setCategory] = useState('ID_PROOF');
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [viewing, setViewing] = useState(null);
   const inputRef = useRef(null);
   const docs = resident.documents || [];
 
@@ -44,8 +46,10 @@ export default function DocumentsTab({ resident, onChanged }) {
     } finally { setBusy(false); }
   };
 
-  const open = async (d) => {
-    try { await openFile(d.url.replace(/^\/api/, '')); } catch (ex) { notify(errorMessage(ex, 'Could not open the file.'), 'danger'); }
+  const download = async (d) => {
+    try { await downloadFile(d.url.replace(/^\/api/, ''), undefined, d.originalName); } catch (ex) {
+      notify(errorMessage(ex, 'Could not download the file.'), 'danger');
+    }
   };
 
   return (
@@ -82,12 +86,21 @@ export default function DocumentsTab({ resident, onChanged }) {
                 <div className="fw-semibold text-truncate">{d.originalName}</div>
                 <div className="small text-muted-hh">{CATEGORIES.find((c) => c.value === d.category)?.label || label(d.category)} · {size(d.sizeBytes)} · {dateTime(d.createdAt)}</div>
               </div>
-              <button type="button" className="btn btn-sm btn-light no-print" onClick={() => open(d)}><Icon className="bi bi-box-arrow-up-right me-1" />Open</button>
+              <div className="d-flex gap-1 no-print">
+                <button type="button" className="btn btn-sm btn-light" onClick={() => setViewing(d)}>
+                  <Icon className="bi bi-eye me-1" />View
+                </button>
+                <button type="button" className="btn btn-sm btn-light" aria-label={`Download ${d.originalName}`} onClick={() => download(d)}>
+                  <Icon className="bi bi-download" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
       )}
     </section>
+
+    {viewing && <DocumentViewer doc={viewing} onClose={() => setViewing(null)} />}
     </>
   );
 }

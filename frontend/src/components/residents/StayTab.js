@@ -7,7 +7,7 @@ import PortalAccessCard from './PortalAccessCard';
 import { EditAdmissionModal, TransferModal } from './AdmissionDialogs';
 import { ADMISSION_STATUS } from './ResidentBits';
 import { useAuth } from '../../context/AuthContext';
-import { date, label, money, today } from '../../utils/format';
+import { date, label, money, placeLine, today } from '../../utils/format';
 import Icon from '../common/Icon';
 
 const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
@@ -24,7 +24,7 @@ function AllocationTable({ allocations }) {
             <tr key={al.id}>
               <td>
                 <div className="fw-semibold">Room {al.roomNumber} · Bed {al.bedLabel}</div>
-                <div className="small text-muted-hh">{al.hostelName} · {al.buildingName} · {al.floorName}</div>
+                <div className="small text-muted-hh">{placeLine(al.hostelName, al.buildingName, al.floorName)}</div>
               </td>
               <td className="text-nowrap">{date(al.startDate)}</td>
               <td className="text-nowrap">{al.endDate ? date(al.endDate) : <span className="badge hh-badge hh-badge-success"><Icon className="bi bi-house-check me-1" />Current</span>}</td>
@@ -73,7 +73,7 @@ export default function StayTab({ profile, onChanged, onAdmit }) {
         {a ? (
           <dl className="hh-kv">
             <dt>Bed</dt>
-            <dd>{bed ? <><strong>Room {bed.roomNumber} · Bed {bed.bedLabel}</strong><div className="small text-muted-hh">{bed.hostelName} · {bed.buildingName} · {bed.floorName} (since {date(bed.startDate)})</div></> : '—'}</dd>
+            <dd>{bed ? <><strong>Room {bed.roomNumber} · Bed {bed.bedLabel}</strong><div className="small text-muted-hh">{placeLine(bed.hostelName, bed.buildingName, bed.floorName)} (since {date(bed.startDate)})</div></> : '—'}</dd>
             <dt>Admitted on</dt><dd>{date(a.admissionDate)}</dd>
             <dt>Expected checkout</dt>
             <dd>{a.expectedCheckoutDate

@@ -6,8 +6,11 @@ import { LuBedDouble } from 'react-icons/lu';
 import './ResidentForm.css';
 import Modal from '../../components/common/Modal';
 import FormField, { applyServerErrors } from '../../components/common/FormField';
+import IdDocumentFiles from '../../components/residents/IdDocumentFiles';
 import { ErrorState, LoadingState } from '../../components/common/States';
-import { GENDERS, ID_TYPES } from '../../components/residents/ResidentBits';
+import {
+  GENDERS, ID_TYPES, OccupationField, SameAsEmergencyCheck, useSameAsEmergency,
+} from '../../components/residents/ResidentBits';
 import { useAuth } from '../../context/AuthContext';
 import { useHostels } from '../../context/HostelContext';
 import { useToast } from '../../context/ToastContext';
@@ -74,9 +77,12 @@ export default function ResidentFormPage() {
   const [bed, setBed] = useState(null);
   const [rent, setRent] = useState('');
   const [deposit, setDeposit] = useState('');
+  // An ID scan chosen before the resident exists; uploaded the moment they do.
+  const [pendingDoc, setPendingDoc] = useState(null);
   const { register, handleSubmit, reset, setError, setValue, getValues, watch, formState: { errors, isSubmitting } } = useForm({
     defaultValues: emptyForm(selectedHostelId),
   });
+  const { same: sameGuardian, setSame: setSameGuardian } = useSameAsEmergency(watch, setValue);
 
   useEffect(() => { document.title = `${isEdit ? 'Edit resident' : 'Add resident'} · HostelHub`; }, [isEdit]);
 
@@ -102,6 +108,12 @@ export default function ResidentFormPage() {
   };
   useEffect(() => { if (isEdit) load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // After an upload, only the document list is re-read: a full `load()` would reset the form and take
+  // with it everything typed but not yet saved.
+  const refreshDocs = async () => {
+    try { setProfile(await residentApi.get(id)); } catch { /* the upload itself already reported */ }
+  };
+
   // Default the hostel once the list is available (create mode).
   useEffect(() => {
     if (!isEdit && !getValues('hostelId') && hostels.length > 0) setValue('hostelId', String(selectedHostelId || hostels[0].id));
@@ -126,6 +138,16 @@ export default function ResidentFormPage() {
       } else {
         const res = await residentApi.create(body);
         notify(`${res.fullName || body.fullName} added.`);
+        // The resident is saved either way: a scan that fails to upload is said so plainly and can be
+        // added from the profile, rather than failing the whole registration.
+        if (pendingDoc) {
+          try {
+            await residentApi.uploadDocument(res.id, pendingDoc, 'ID_PROOF');
+          } catch (ex) {
+            notify(`${errorMessage(ex)} The ID scan was not uploaded; add it from the profile.`, 'danger');
+          }
+          setPendingDoc(null);
+        }
         if (assigning && bed) {
           try {
             await admissionApi.admit({
@@ -194,8 +216,7 @@ export default function ResidentFormPage() {
 
           <div className="col-6 col-md-4"><FormField label="Date of birth" name="dateOfBirth" type="date" max={today()} register={register} errors={errors} /></div>
           <div className="col-6 col-md-4"><FormField label="Gender" name="gender" as="select" options={withCurrent(GENDERS, profile?.gender)} register={register} errors={errors} /></div>
-          <div className="col-md-4"><FormField label="Occupation" name="occupation" register={register} errors={errors} placeholder="Student, IT professional…"
-            rules={{ maxLength: { value: 100, message: 'Max 100 characters' } }} /></div>
+          <div className="col-md-4"><OccupationField register={register} errors={errors} watch={watch} setValue={setValue} /></div>
 
           <div className="col-md-4"><FormField label="Mobile" name="mobile" type="tel" inputMode="tel" autoComplete="tel" register={register} errors={errors} placeholder="Enter mobile number"
             rules={{ required: 'Enter the mobile number', pattern: PHONE }} /></div>
@@ -210,16 +231,20 @@ export default function ResidentFormPage() {
           <div className="col-md-6"><FormField label="Document type" name="idDocumentType" as="select" options={withCurrent(ID_TYPES, profile?.idDocumentType)} register={register} errors={errors} /></div>
           <div className="col-md-6"><FormField label="Document number" name="idDocumentNumber" register={register} errors={errors} placeholder="Enter document number"
             rules={{ maxLength: { value: 60, message: 'Max 60 characters' } }} /></div>
+          <IdDocumentFiles residentId={isEdit ? id : null} documents={profile?.documents} onUploaded={refreshDocs}
+            pendingFile={pendingDoc} setPendingFile={setPendingDoc} canManage={can('RESIDENT_MANAGE')} />
         </Section>
 
         <Section title="Emergency contact & guardian" icon={<Icon className="bi bi-shield-check" />} bodyClass="rf-five">
           <FormField label="Emergency contact name" name="emergencyContactName" register={register} errors={errors} placeholder="Enter name" />
           <FormField label="Emergency contact phone" name="emergencyContactPhone" type="tel" inputMode="tel" register={register} errors={errors} placeholder="Enter phone number"
             rules={{ pattern: OPT_PHONE }} />
-          <FormField label="Guardian name" name="guardianName" register={register} errors={errors} placeholder="Enter guardian name" />
+          <FormField label="Guardian name" name="guardianName" register={register} errors={errors} placeholder="Enter guardian name"
+            disabled={sameGuardian} />
           <FormField label="Guardian phone" name="guardianPhone" type="tel" inputMode="tel" register={register} errors={errors} placeholder="Enter phone number"
-            rules={{ pattern: OPT_PHONE }} />
+            disabled={sameGuardian} rules={{ pattern: OPT_PHONE }} />
           <FormField label="Relation" name="guardianRelation" register={register} errors={errors} placeholder="Father, Mother…" />
+          <div style={{ gridColumn: '1 / -1' }}><SameAsEmergencyCheck same={sameGuardian} setSame={setSameGuardian} /></div>
         </Section>
 
         <Section title="WhatsApp & Notes" icon={<Icon className="bi bi-whatsapp" />} className="rf-whatsapp">

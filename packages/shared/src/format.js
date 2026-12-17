@@ -31,3 +31,14 @@ export function createFormatters(dayjs) {
     money, number, date, shortDate, dateTime, fromNow, today, isoDate, addDays, label, percent, whatsappLink, telLink,
   };
 }
+
+/**
+ * Joins the parts of a place into one line, dropping blanks and any part that only repeats the one
+ * before it. A hostel and its only building are often given the same name, and "Harini Mens PG ·
+ * Harini Mens PG · 1st Floor" reads like a mistake; saying it once does not lose anything.
+ */
+export const placeLine = (...parts) => parts
+  .map((p) => String(p ?? '').trim())
+  .filter(Boolean)
+  .reduce((out, p) => (out[out.length - 1]?.toLowerCase() === p.toLowerCase() ? out : [...out, p]), [])
+  .join(' · ');

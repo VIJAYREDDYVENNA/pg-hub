@@ -7,3 +7,5 @@ dayjs.extend(relativeTime);
 export const {
   money, number, date, shortDate, dateTime, fromNow, today, isoDate, addDays, label, percent, whatsappLink, telLink,
 } = createFormatters(dayjs);
+
+export { placeLine } from '@hostelhub/shared/format';

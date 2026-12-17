@@ -18,3 +18,21 @@ export const ID_TYPES = [
 ];
 
 export const COMPLAINT_CATEGORIES = ['Electrical', 'Plumbing', 'Furniture', 'Cleaning', 'Internet', 'Appliance', 'Other'];
+
+/**
+ * What residents of a PG actually do, in the order a desk is likely to need them. The occupation is
+ * stored as this plain text, not a code: it is a description shown back to people, and the list only
+ * saves typing.
+ */
+export const OCCUPATIONS = [
+  'Student',
+  'Software engineer',
+  'IT professional',
+  'Private employee',
+  'Government employee',
+  'Business / self-employed',
+  'Doctor / healthcare',
+  'Teacher / lecturer',
+  'Intern / trainee',
+  'Job seeker',
+];

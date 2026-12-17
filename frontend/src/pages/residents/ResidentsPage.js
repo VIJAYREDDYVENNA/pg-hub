@@ -10,6 +10,8 @@ import Pagination from '../../components/common/Pagination';
 import StatusBadge from '../../components/common/StatusBadge';
 import { ErrorState, EmptyState, LoadingState } from '../../components/common/States';
 import { RESIDENT_STATUS, ResidentAvatar } from '../../components/residents/ResidentBits';
+import AdmitModal from '../../components/residents/AdmitModal';
+import { TransferModal } from '../../components/residents/AdmissionDialogs';
 import useApi from '../../hooks/useApi';
 import useDebounce from '../../hooks/useDebounce';
 import { useAuth } from '../../context/AuthContext';
@@ -65,6 +67,8 @@ export default function ResidentsPage() {
     if ((params.get('q') || '') !== debouncedQ) update({ q: debouncedQ });
   }, [debouncedQ]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [admitting, setAdmitting] = useState(null);
+  const [moving, setMoving] = useState(null);
   const { data, loading, error, reload } = useApi(
     () => residentApi.list({ hostelId: selectedHostelId, status, q: debouncedQ || undefined, sort, page, size }),
     [selectedHostelId, status, debouncedQ, sort, page, size],
@@ -118,6 +122,10 @@ export default function ResidentsPage() {
     { key: 'actions', label: 'Actions', align: 'center', sortable: false, required: true, render: (r) => (
       <RowActions>
         <RowAction variant="view" label="View profile" onClick={() => navigate(`/residents/${r.id}`)} />
+        {can('RESIDENT_MANAGE') && !r.admissionDate && r.status !== 'CHECKED_OUT'
+          && <RowAction variant="admit" icon="bi-door-open" label={`Admit ${r.fullName} to a bed`} onClick={() => setAdmitting(r)} />}
+        {can('RESIDENT_MANAGE') && r.admissionId && r.status === 'ACTIVE'
+          && <RowAction variant="move" icon="bi-arrow-left-right" label={`Move ${r.fullName} to another bed`} onClick={() => setMoving(r.admissionId)} />}
         {can('RESIDENT_MANAGE') && <RowAction variant="edit" label="Edit resident" onClick={() => navigate(`/residents/${r.id}/edit`)} />}
         {can('PAYMENT_COLLECT') && Number(r.outstandingAmount) > 0 && <RowAction variant="pay" label="Collect payment" onClick={() => navigate(`/payments/collect?residentId=${r.id}`)} />}
         {can('RESIDENT_MANAGE') && r.status === 'CHECKED_OUT' && <RowAction variant="delete" label="Delete resident" onClick={() => setDeleting(r)} />}
@@ -170,6 +178,11 @@ export default function ResidentsPage() {
       <ConfirmDialog show={!!deleting} title="Delete resident" confirmLabel="Delete" variant="danger"
         message={deleting && `Delete ${deleting.fullName}? They leave the resident list and lose app access. Their bills and receipts are kept.`}
         onConfirm={remove} onClose={() => setDeleting(null)} />
+
+      <AdmitModal show={!!admitting} resident={admitting} onClose={() => setAdmitting(null)}
+        onDone={() => { setAdmitting(null); reload(); }} />
+      <TransferModal admissionId={moving} onClose={() => setMoving(null)}
+        onDone={() => { setMoving(null); reload(); }} />
     </>
   );
 }

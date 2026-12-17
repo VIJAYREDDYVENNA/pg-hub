@@ -10,7 +10,9 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import FormField, { applyServerErrors } from '../../components/common/FormField';
 import AuthImage from '../../components/common/AuthImage';
 import Icon from '../../components/common/Icon';
-import { GENDERS } from '../../components/residents/ResidentBits';
+import {
+  GENDERS, OccupationField, SameAsEmergencyCheck, useSameAsEmergency,
+} from '../../components/residents/ResidentBits';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../services/apiClient';
@@ -327,7 +329,7 @@ function PhotoRow({ profile, readOnly, notify, onDone }) {
  * field either, so those stay with the hostel. The mobile in particular is the portal login key.
  */
 function ProfileModal({ profile, onClose, onDone, notify }) {
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
+  const { register, handleSubmit, setError, setValue, watch, formState: { errors, isSubmitting } } = useForm({
     defaultValues: {
       email: profile.email || '',
       alternateMobile: profile.alternateMobile || '',
@@ -342,6 +344,7 @@ function ProfileModal({ profile, onClose, onDone, notify }) {
       guardianRelation: profile.guardianRelation || '',
     },
   });
+  const { same: sameGuardian, setSame: setSameGuardian } = useSameAsEmergency(watch, setValue);
 
   const submit = async (values) => {
     try {
@@ -364,7 +367,7 @@ function ProfileModal({ profile, onClose, onDone, notify }) {
         <FormField label="Date of birth" name="dateOfBirth" type="date" register={register} errors={errors} />
         <FormField label="Gender" name="gender" as="select" options={GENDERS}
           register={register} errors={errors} />
-        <FormField label="Occupation" name="occupation" register={register} errors={errors}
+        <OccupationField register={register} errors={errors} watch={watch} setValue={setValue}
           rules={{ maxLength: { value: 100, message: 'Too long' } }} />
         <FormField label="Home address" name="address" as="textarea" register={register} errors={errors}
           rules={{ maxLength: { value: 500, message: 'Too long' } }} />
@@ -376,10 +379,11 @@ function ProfileModal({ profile, onClose, onDone, notify }) {
           register={register} errors={errors} rules={phone} />
 
         <hr />
+        <SameAsEmergencyCheck same={sameGuardian} setSame={setSameGuardian} id="portal-guardian-same" />
         <FormField label="Guardian name" name="guardianName" register={register} errors={errors}
-          rules={{ maxLength: { value: 150, message: 'Too long' } }} />
+          disabled={sameGuardian} rules={{ maxLength: { value: 150, message: 'Too long' } }} />
         <FormField label="Guardian phone" name="guardianPhone" register={register} errors={errors}
-          rules={phone} />
+          disabled={sameGuardian} rules={phone} />
         <FormField label="Relation" name="guardianRelation" register={register} errors={errors}
           rules={{ maxLength: { value: 40, message: 'Too long' } }} help="Father, mother, spouse, and so on." />
 

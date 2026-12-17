@@ -1,186 +1,289 @@
+import { useEffect, useState } from 'react';
 import { MONEY_PATTERN } from '@hostelhub/shared/validation';
-import { useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
 import Modal from '../common/Modal';
-import FormField, { applyServerErrors } from '../common/FormField';
+import Icon from '../common/Icon';
+import BedPicker from './BedPicker';
 import HostelFilter from '../common/HostelFilter';
 import useApi from '../../hooks/useApi';
-import { admissionApi, roomApi } from '../../services/endpoints';
+import useDebounce from '../../hooks/useDebounce';
+import { AsyncContent } from '../common/States';
+import { admissionApi, residentApi } from '../../services/endpoints';
 import { errorMessage } from '../../services/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { money, today } from '../../utils/format';
 
+const MONEY = MONEY_PATTERN.value;
 const CYCLES = [
-  { value: 'MONTHLY', label: 'Monthly' }, { value: 'QUARTERLY', label: 'Quarterly' },
-  { value: 'HALF_YEARLY', label: 'Half-yearly' }, { value: 'YEARLY', label: 'Yearly' }, { value: 'CUSTOM', label: 'Custom' },
+  { value: 'MONTHLY', label: 'Monthly' },
+  { value: 'QUARTERLY', label: 'Quarterly' },
+  { value: 'HALF_YEARLY', label: 'Half-yearly' },
+  { value: 'YEARLY', label: 'Yearly' },
+  { value: 'CUSTOM', label: 'Every few months' },
 ];
+
 const METHODS = [
-  { value: 'CASH', label: 'Cash' }, { value: 'UPI', label: 'UPI' }, { value: 'BANK_TRANSFER', label: 'Bank transfer' },
-  { value: 'CARD', label: 'Card' }, { value: 'OTHER', label: 'Other' },
+  { value: 'CASH', label: 'Cash' },
+  { value: 'UPI', label: 'UPI' },
+  { value: 'BANK_TRANSFER', label: 'Bank transfer' },
+  { value: 'CARD', label: 'Card' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
-const unique = (rooms, idKey, labelOf) => [...new Map(rooms.map((r) => [r[idKey], { id: r[idKey], label: labelOf(r) }])).values()];
+/** Registered residents, newest first: the people who have somewhere to be put. */
+function ResidentPicker({ selected, onSelect }) {
+  const [q, setQ] = useState('');
+  const term = useDebounce(q.trim(), 350);
+  const { data, loading, error, reload } = useApi(
+    () => residentApi.list({ status: 'REGISTERED', q: term || undefined, size: 20, sort: 'createdAt,desc' }),
+    [term],
+  );
+  const rows = data?.content || [];
 
-function Select({ id, label, value, onChange, options, placeholder, disabled }) {
   return (
-    <div className="col-12 col-sm-6 col-lg-4">
-      <label className="form-label" htmlFor={id}>{label}<span className="text-danger ms-1" aria-hidden="true">*</span></label>
-      <select id={id} className="form-select" value={value || ''} disabled={disabled}
-        onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
-        <option value="">{placeholder}</option>
-        {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-      </select>
-    </div>
+    <>
+      <div className="hh-search mb-2" style={{ maxWidth: 320 }}>
+        <Icon className="bi bi-search" aria-hidden="true" />
+        <input type="search" className="form-control" placeholder="Search name or mobile"
+          aria-label="Search registered residents" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      <AsyncContent loading={loading} error={error} onRetry={reload} compact empty={data && rows.length === 0}
+        emptyProps={{
+          icon: 'bi-person-x',
+          title: q ? 'No registered resident matches' : 'Nobody is waiting for a bed',
+          message: 'Only residents who are registered but not yet in a bed can be admitted.',
+        }}>
+        <div className="row g-2">
+          {rows.map((r) => {
+            const active = selected?.id === r.id;
+            return (
+              <div className="col-12 col-sm-6" key={r.id}>
+                <button type="button" aria-pressed={active}
+                  className={`hh-list-card h-100 mb-0 w-100 text-start ${active ? 'border-primary' : ''}`}
+                  onClick={() => onSelect(r)}>
+                  <div className="d-flex justify-content-between align-items-start gap-2">
+                    <div className="min-w-0">
+                      <div className="fw-bold text-truncate">{r.fullName}</div>
+                      <div className="small text-muted-hh">{r.mobile} · {r.hostelName}</div>
+                    </div>
+                    <Icon className={`bi ${active ? 'bi-check-circle-fill text-primary-hh' : 'bi-circle text-muted-hh'}`} aria-hidden="true" />
+                  </div>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </AsyncContent>
+    </>
   );
 }
 
-// Free beds plus reserved ones, so a guest who booked ahead can be admitted into their bed
-const takeable = (b) => b.state === 'AVAILABLE' || (b.state === 'RESERVED' && !!b.reservation);
-
-async function roomsWithBeds(hostelId) {
-  const all = [];
-  for (let page = 0; ; page += 1) {
-    const res = await roomApi.list({ hostelId, page, size: 200 });
-    all.push(...res.content);
-    if (page + 1 >= (res.totalPages || 1)) break;
-  }
-  return all.filter((r) => r.beds.some(takeable));
-}
-
-/** Admit a registered (or returning) resident into a free bed. Mounted only while open. */
-export default function AdmitModal({ resident, onClose, onDone }) {
+/**
+ * Puts a resident in a bed, from whichever end the work started: the resident's profile, where the
+ * bed is still open, or a free bed in a room, where the resident is. Everything else about the stay -
+ * the dates, rent, deposit and billing cycle - is the same conversation either way, so it is one
+ * dialog with one of its two ends already filled in.
+ *
+ * `resident` fixes the person, `bed` fixes the bed ({ id, label, roomNumber, rent, deposit, hostelId });
+ * whichever is missing is chosen here. The rent and deposit start from what the room charges and can
+ * be overridden for this stay, which is how a concession is recorded without touching the room.
+ */
+export default function AdmitModal({ show, resident, bed, onClose, onDone }) {
   const { can } = useAuth();
   const { notify } = useToast();
-  const [hostelId, setHostelId] = useState(resident.hostelId || null);
-  const [buildingId, setBuildingId] = useState(null);
-  const [floorId, setFloorId] = useState(null);
-  const [roomId, setRoomId] = useState(null);
-  const [bedId, setBedId] = useState(null);
-  const [formError, setFormError] = useState(null);
-  const { register, handleSubmit, setValue, setError, watch, formState: { errors, isSubmitting } } = useForm({
-    defaultValues: {
-      admissionDate: today(), monthlyRent: '', securityDeposit: '', billingCycle: 'MONTHLY', cycleMonths: '1',
-      advanceAmount: '', advanceMethod: 'CASH', advanceReference: '', sendWhatsApp: !!resident.whatsappOptIn,
-    },
-  });
-  const { data, loading, error, reload } = useApi(
-    () => (hostelId ? roomsWithBeds(hostelId) : Promise.resolve(null)),
-    [hostelId],
-  );
+  const [who, setWho] = useState(null);
+  const [hostelId, setHostelId] = useState(null);
+  const [pick, setPick] = useState(null);
+  const [admissionDate, setAdmissionDate] = useState(today());
+  const [expectedCheckoutDate, setCheckoutDate] = useState('');
+  const [checkoutConfirmed, setConfirmed] = useState(false);
+  const [monthlyRent, setRent] = useState('');
+  const [securityDeposit, setDeposit] = useState('');
+  const [billingCycle, setCycle] = useState('MONTHLY');
+  const [cycleMonths, setCycleMonths] = useState(2);
+  const [notes, setNotes] = useState('');
+  const [advance, setAdvance] = useState('');
+  const [advanceMethod, setAdvanceMethod] = useState('CASH');
+  const [advanceReference, setAdvanceReference] = useState('');
+  const [sendWhatsApp, setSendWhatsApp] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
 
-  const rooms = useMemo(() => data || [], [data]);
-  const inBuilding = rooms.filter((r) => r.buildingId === buildingId);
-  const onFloor = inBuilding.filter((r) => r.floorId === floorId);
-  const room = onFloor.find((r) => r.id === roomId);
-  const freeBeds = (room?.beds || []).filter(takeable);
-  const bed = freeBeds.find((b) => b.id === bedId);
-
-  // Rent and deposit start from the chosen bed; staff can still change them
   useEffect(() => {
-    if (!bed || !room) return;
-    const rent = bed.rent ?? room.monthlyRentPerBed;
-    setValue('monthlyRent', Number(rent) > 0 ? String(rent) : '');
-    setValue('securityDeposit', String(room.securityDeposit ?? ''));
-  }, [bed?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!show) return;
+    setWho(resident || null);
+    setHostelId(resident?.hostelId || bed?.hostelId || null);
+    setPick(bed ? { bed: { id: bed.id, label: bed.label, rent: bed.rent }, room: { roomNumber: bed.roomNumber } } : null);
+    setAdmissionDate(today());
+    setCheckoutDate(''); setConfirmed(false);
+    setRent(bed?.rent != null ? String(bed.rent) : '');
+    setDeposit(bed?.deposit != null ? String(bed.deposit) : '');
+    setCycle('MONTHLY'); setCycleMonths(2); setNotes(''); setErr(null); setBusy(false);
+    setAdvance(''); setAdvanceMethod('CASH'); setAdvanceReference('');
+  }, [show, resident, bed]);
 
-  const changeHostel = (v) => { setHostelId(v); setBuildingId(null); setFloorId(null); setRoomId(null); setBedId(null); };
-  const changeBuilding = (v) => { setBuildingId(v); setFloorId(null); setRoomId(null); setBedId(null); };
-  const changeFloor = (v) => { setFloorId(v); setRoomId(null); setBedId(null); };
-  const changeRoom = (v) => { setRoomId(v); setBedId(null); };
+  // The confirmation is on by default for a resident who consented, and never offered otherwise.
+  useEffect(() => { setSendWhatsApp(!!who?.whatsappOptIn); }, [who]);
 
-  const submit = async (v) => {
-    setFormError(null);
-    if (!bed) { setFormError('Choose a hostel, building, floor, room and bed.'); return; }
-    const advance = String(v.advanceAmount || '').trim();
-    try {
-      await admissionApi.admit({
-        residentId: resident.id,
-        bedId: bed.id,
-        bookingId: bed.reservation?.bookingId ?? null,
-        admissionDate: v.admissionDate,
-        monthlyRent: String(v.monthlyRent).trim(),
-        securityDeposit: String(v.securityDeposit).trim(),
-        billingCycle: v.billingCycle,
-        cycleMonths: v.billingCycle === 'CUSTOM' ? Number(v.cycleMonths) : null,
-        advancePayment: Number(advance) > 0
-          ? { amount: advance, method: v.advanceMethod, transactionReference: v.advanceReference.trim() || null }
-          : null,
-        sendWhatsApp: !!v.sendWhatsApp,
-      });
-      notify(`${resident.fullName} admitted to room ${room.roomNumber}, bed ${bed.label}.`);
-      onDone();
-    } catch (e) {
-      applyServerErrors(e, setError);
-      const fields = e?.response?.data?.fieldErrors;
-      setFormError(fields && Object.keys(fields).length
-        ? Object.entries(fields).map(([k, m]) => `${k}: ${m}`).join(' · ')
-        : errorMessage(e));
-      if (e?.response?.status === 409) { setBedId(null); reload(); }
-    }
+  // Choosing a bed brings that room's price with it, so the usual case needs no typing.
+  const choose = (p) => {
+    setPick(p);
+    setRent(p.bed.rent != null ? String(p.bed.rent) : '');
+    setDeposit(p.room.securityDeposit != null ? String(p.room.securityDeposit) : '');
   };
 
-  const cycle = watch('billingCycle');
+  const submit = async () => {
+    if (!who) { setErr('Choose the resident to admit.'); return; }
+    if (!pick) { setErr('Choose a free bed.'); return; }
+    if (!admissionDate) { setErr('Enter the admission date.'); return; }
+    if (monthlyRent && !MONEY.test(monthlyRent.trim())) { setErr('Enter a valid monthly rent.'); return; }
+    if (securityDeposit && !MONEY.test(securityDeposit.trim())) { setErr('Enter a valid security deposit.'); return; }
+    if (advance.trim() && !MONEY.test(advance.trim())) { setErr('Enter a valid advance amount.'); return; }
+    if (expectedCheckoutDate && expectedCheckoutDate <= admissionDate) {
+      setErr('The expected checkout date must be after the admission date.'); return;
+    }
+    setBusy(true); setErr(null);
+    try {
+      await admissionApi.admit({
+        residentId: who.id,
+        bedId: pick.bed.id,
+        bookingId: pick.bed.reservation?.bookingId ?? null,
+        admissionDate,
+        expectedCheckoutDate: expectedCheckoutDate || null,
+        checkoutConfirmed: !!expectedCheckoutDate && checkoutConfirmed,
+        monthlyRent: monthlyRent.trim() || null,
+        securityDeposit: securityDeposit.trim() || null,
+        billingCycle,
+        cycleMonths: billingCycle === 'CUSTOM' ? Number(cycleMonths) : null,
+        notes: notes.trim() || null,
+        advancePayment: Number(advance) > 0
+          ? { amount: advance.trim(), method: advanceMethod, transactionReference: advanceReference.trim() || null }
+          : null,
+        sendWhatsApp,
+      });
+      notify(`${who.fullName} is in room ${pick.room.roomNumber}, bed ${pick.bed.label}.`);
+      onDone?.();
+    } catch (e) {
+      const fe = e?.response?.data?.fieldErrors;
+      setErr(fe && Object.keys(fe).length ? Object.values(fe).join(' ') : errorMessage(e));
+      // Someone else took the bed in the meantime: make them pick again rather than retry into a 409.
+      if (e?.response?.status === 409 && !bed) setPick(null);
+    } finally { setBusy(false); }
+  };
 
+  const ready = !!who && !!pick;
   return (
-    <Modal show title={`Admit ${resident.fullName}`} onClose={onClose} size="lg"
+    <Modal show={show} title="Admit to a bed" onClose={onClose} size="xl"
       footer={<>
-        <button type="button" className="btn btn-light" onClick={onClose} disabled={isSubmitting}>Cancel</button>
-        <button type="submit" form="admit-form" className="btn btn-primary" disabled={isSubmitting}>
-          {isSubmitting && <span className="spinner-border spinner-border-sm me-2" />}Admit
+        <button type="button" className="btn btn-light" onClick={onClose} disabled={busy}>Cancel</button>
+        <button type="button" className="btn btn-primary" onClick={submit} disabled={busy || !ready}>
+          {busy && <span className="spinner-border spinner-border-sm me-2" />}
+          Admit{ready ? ` to ${pick.room.roomNumber}-${pick.bed.label}` : ''}
         </button>
       </>}>
-      <form id="admit-form" onSubmit={handleSubmit(submit)} noValidate>
-        {formError && <div className="alert alert-danger py-2" role="alert">{formError}</div>}
-        {error && <div className="alert alert-danger py-2" role="alert">{errorMessage(error)}</div>}
-        <div className="row g-3 mb-3">
-          <div className="col-12 col-sm-6 col-lg-4">
-            <label className="form-label" htmlFor="admit-hostel">Hostel<span className="text-danger ms-1" aria-hidden="true">*</span></label>
-            <HostelFilter id="admit-hostel" allowAll={false} value={hostelId} onChange={changeHostel} />
+      {err && <div className="alert alert-danger py-2" role="alert">{err}</div>}
+
+      <h6 className="fw-bold">Resident</h6>
+      {resident ? (
+        <p className="mb-3"><strong>{resident.fullName}</strong>{resident.mobile ? ` · ${resident.mobile}` : ''}</p>
+      ) : (
+        <div className="mb-3"><ResidentPicker selected={who} onSelect={setWho} /></div>
+      )}
+
+      <h6 className="fw-bold">Bed</h6>
+      {bed ? (
+        <p className="mb-3">
+          <strong>Room {bed.roomNumber} · Bed {bed.label}</strong>
+          {bed.rent != null && <span className="text-muted-hh"> · {money(bed.rent)} / month</span>}
+        </p>
+      ) : (
+        <div className="mb-3">
+          <div className="row g-3 mb-2">
+            <div className="col-md-4">
+              <label className="form-label" htmlFor="ad-hostel">Hostel</label>
+              <HostelFilter id="ad-hostel" allowAll={false} value={hostelId} onChange={(id) => { setHostelId(id); setPick(null); }} />
+            </div>
           </div>
-          <Select id="admit-building" label="Building" value={buildingId} onChange={changeBuilding} placeholder="Select building…"
-            options={unique(rooms, 'buildingId', (r) => r.buildingName)} />
-          <Select id="admit-floor" label="Floor" value={floorId} onChange={changeFloor} placeholder="Select floor…" disabled={!buildingId}
-            options={unique(inBuilding, 'floorId', (r) => r.floorName)} />
-          <Select id="admit-room" label="Room" value={roomId} onChange={changeRoom} placeholder="Select room…" disabled={!floorId}
-            options={onFloor.map((r) => ({ id: r.id, label: `${r.roomNumber} · ${money(r.monthlyRentPerBed)}` }))} />
-          <Select id="admit-bed" label="Available bed" value={bedId} onChange={setBedId} placeholder="Select bed…" disabled={!roomId}
-            options={freeBeds.map((b) => ({ id: b.id, label: b.reservation ? `Bed ${b.label} (reserved for ${b.reservation.guestName})` : `Bed ${b.label}` }))} />
+          <BedPicker hostelId={hostelId} allowReserved selectedBedId={pick?.bed.id} onSelect={choose} />
         </div>
-        {hostelId && !loading && data && rooms.length === 0 && (
-          <div className="alert alert-warning py-2">There is no free bed in this hostel.</div>
-        )}
-        <div className="row g-3">
-          <FormField className="col-12 col-sm-6 col-lg-4 mb-0" label="Admission date" name="admissionDate" type="date" max={today()}
-            register={register} errors={errors}
-            rules={{ required: 'Enter the admission date', validate: (v) => v <= today() || 'The date cannot be in the future' }} />
-          <FormField className="col-6 col-lg-4 mb-0" label="Monthly rent (₹)" name="monthlyRent" inputMode="decimal"
-            register={register} errors={errors} rules={{ required: 'Enter the monthly rent', pattern: MONEY_PATTERN }} />
-          <FormField className="col-6 col-lg-4 mb-0" label="Security deposit (₹)" name="securityDeposit" inputMode="decimal"
-            register={register} errors={errors} rules={{ required: 'Enter the deposit (0 if none)', pattern: MONEY_PATTERN }} />
-          <FormField className="col-12 col-sm-6 col-lg-4 mb-0" label="Billing cycle" name="billingCycle" as="select" options={CYCLES}
-            register={register} errors={errors} />
-          {cycle === 'CUSTOM' && (
-            <FormField className="col-12 col-sm-6 col-lg-4 mb-0" label="Months per bill" name="cycleMonths" type="number" min="1" max="12"
-              register={register} errors={errors}
-              rules={{ validate: (v) => (Number(v) >= 1 && Number(v) <= 12) || 'Between 1 and 12' }} />
+      )}
+
+      <h6 className="fw-bold">Stay</h6>
+      <div className="row g-3">
+        <div className="col-6 col-md-3">
+          <label className="form-label" htmlFor="ad-date">Admission date</label>
+          <input id="ad-date" type="date" className="form-control" value={admissionDate} max={today()}
+            onChange={(e) => setAdmissionDate(e.target.value)} />
+          <div className="form-text">A future date needs a booking instead.</div>
+        </div>
+        <div className="col-6 col-md-3">
+          <label className="form-label" htmlFor="ad-checkout">Expected checkout</label>
+          <input id="ad-checkout" type="date" className="form-control" value={expectedCheckoutDate} min={admissionDate}
+            onChange={(e) => setCheckoutDate(e.target.value)} />
+          {expectedCheckoutDate && (
+            <div className="form-check mt-1">
+              <input className="form-check-input" type="checkbox" id="ad-confirmed" checked={checkoutConfirmed}
+                onChange={(e) => setConfirmed(e.target.checked)} />
+              <label className="form-check-label small" htmlFor="ad-confirmed">The resident has confirmed this date</label>
+            </div>
           )}
         </div>
-        {can('PAYMENT_COLLECT') && (
-          <div className="row g-3 mt-0">
-            <FormField className="col-12 col-sm-4 mb-0" label="Advance received (₹, optional)" name="advanceAmount" inputMode="decimal"
-              register={register} errors={errors} rules={{ pattern: MONEY_PATTERN }} />
-            <FormField className="col-6 col-sm-4 mb-0" label="Paid by" name="advanceMethod" as="select" options={METHODS}
-              register={register} errors={errors} />
-            <FormField className="col-6 col-sm-4 mb-0" label="Reference" name="advanceReference" register={register} errors={errors} />
+        <div className="col-6 col-md-3">
+          <label className="form-label" htmlFor="ad-rent">Monthly rent (₹)</label>
+          <input id="ad-rent" className="form-control" inputMode="decimal" value={monthlyRent}
+            onChange={(e) => setRent(e.target.value)} />
+        </div>
+        <div className="col-6 col-md-3">
+          <label className="form-label" htmlFor="ad-deposit">Security deposit (₹)</label>
+          <input id="ad-deposit" className="form-control" inputMode="decimal" value={securityDeposit}
+            onChange={(e) => setDeposit(e.target.value)} />
+        </div>
+        <div className="col-6 col-md-3">
+          <label className="form-label" htmlFor="ad-cycle">Billing cycle</label>
+          <select id="ad-cycle" className="form-select" value={billingCycle} onChange={(e) => setCycle(e.target.value)}>
+            {CYCLES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </div>
+        {billingCycle === 'CUSTOM' && (
+          <div className="col-6 col-md-3">
+            <label className="form-label" htmlFor="ad-months">Months per bill</label>
+            <input id="ad-months" type="number" min={1} max={12} className="form-control" value={cycleMonths}
+              onChange={(e) => setCycleMonths(e.target.value)} />
           </div>
         )}
-        <div className="form-check mt-3">
-          <input className="form-check-input" type="checkbox" id="admit-whatsapp" disabled={!resident.whatsappOptIn} {...register('sendWhatsApp')} />
-          <label className="form-check-label" htmlFor="admit-whatsapp">Send the admission confirmation on WhatsApp</label>
-          {!resident.whatsappOptIn && <div className="form-text">Record the resident&apos;s WhatsApp consent first (Overview tab).</div>}
+        <div className="col-12">
+          <label className="form-label" htmlFor="ad-notes">Notes (optional)</label>
+          <input id="ad-notes" className="form-control" maxLength={1000} value={notes}
+            onChange={(e) => setNotes(e.target.value)} placeholder="Anything worth recording about this stay" />
         </div>
-      </form>
+        {can('PAYMENT_COLLECT') && (
+          <>
+            <div className="col-12 col-md-4">
+              <label className="form-label" htmlFor="ad-advance">Advance received (₹, optional)</label>
+              <input id="ad-advance" className="form-control" inputMode="decimal" value={advance}
+                onChange={(e) => setAdvance(e.target.value)} />
+            </div>
+            <div className="col-6 col-md-4">
+              <label className="form-label" htmlFor="ad-method">Paid by</label>
+              <select id="ad-method" className="form-select" value={advanceMethod} onChange={(e) => setAdvanceMethod(e.target.value)}>
+                {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </div>
+            <div className="col-6 col-md-4">
+              <label className="form-label" htmlFor="ad-reference">Reference</label>
+              <input id="ad-reference" className="form-control" maxLength={100} value={advanceReference}
+                onChange={(e) => setAdvanceReference(e.target.value)} />
+            </div>
+          </>
+        )}
+      </div>
+      <div className="form-check mt-3">
+        <input className="form-check-input" type="checkbox" id="ad-whatsapp" checked={sendWhatsApp}
+          disabled={!who?.whatsappOptIn} onChange={(e) => setSendWhatsApp(e.target.checked)} />
+        <label className="form-check-label" htmlFor="ad-whatsapp">Send the admission confirmation on WhatsApp</label>
+        {who && !who.whatsappOptIn && <div className="form-text">Record the resident&apos;s WhatsApp consent first.</div>}
+      </div>
+      <p className="form-text mb-0">The deposit and first rent invoice are raised on admitting.</p>
     </Modal>
   );
 }
